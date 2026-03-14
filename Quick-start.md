@@ -1,7 +1,7 @@
 This page is the short version of the HyGuns content format.
 
 If you want the full format reference, use:
-- [Full Content Reference](../HyGuns-Content-Reference)
+- [Full Content Reference](./HyGuns-Content-Reference)
 
 ## 1. Basic Weapon
 
@@ -130,4 +130,4 @@ Recommended reload input pattern:
 ## 7. Full Docs
 
 For the complete list of fields, defaults, aliases, and ammo interaction handlers:
-- [Full Content Reference](../HyGuns-Content-Reference)
+- [Full Content Reference](./HyGuns-Content-Reference)
