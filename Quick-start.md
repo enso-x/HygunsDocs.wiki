@@ -1,5 +1,3 @@
-# Quick Start
-
 This page is the short version of the HyGuns content format.
 
 If you want the full format reference, use:
