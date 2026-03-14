@@ -1,5 +1,3 @@
-# HyGuns Content Reference
-
 Complete reference for weapon settings and ammo settings in HyGuns `v3.6.0`.
 
 This document lists all currently supported weapon settings, ammo settings, nested sections, aliases, defaults, and supported ammo interaction handlers.
