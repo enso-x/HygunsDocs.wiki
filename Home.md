@@ -4,10 +4,10 @@ Public documentation repository for the HyGuns mod.
 
 If you are a player, modpack author, or content creator, start with these pages:
 
-- [Quick Start](./docs/QUICK_START.md)
+- [Quick Start](./Quick-start)
 - [Content Reference](./HyGuns-Content-Reference)
-- [Migration Guide v3.5.2 -> v3.6.0](./docs/migrations/MIGRATION_GUIDE_v3.6.0.md)
-- [Changelog v3.6.0](./docs/changelogs/CHANGELOG_v3.6.0.md)
+- [Migration Guide v3.5.2 -> v3.6.0](./Migration-guide-v3.6.0)
+- [Changelog v3.6.0](./Changelog-v3.6.0)
 
 ## What HyGuns Supports
 
