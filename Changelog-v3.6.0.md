@@ -1,5 +1,3 @@
-# Changelog v3.6.0
-
 ## Added
 - Ammo type system for weapons:
   - new ammo registry that scans plugin assets and runtime mods for items with `HyGuns.AmmoSettings`;
