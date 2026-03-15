@@ -7,7 +7,7 @@ If you are a player, modpack author, or content creator, start with these pages:
 - [Quick Start](./Quick-start)
 - [Content Reference](./HyGuns-Content-Reference)
 - [Migration Guide v3.5.2 -> v3.6.0](./Migration-guide-v3.6.0)
-- [Changelog v3.6.0](./Changelog-v3.6.0)
+- [Changelog v3.6.1](./Changelog-v3.6.1)
 
 ## What HyGuns Supports
 
@@ -35,4 +35,4 @@ Recommended rule:
 ## Version
 
 Current documented release:
-- `v3.6.0`
+- `v3.6.1`
