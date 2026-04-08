@@ -1,0 +1,981 @@
+# HyGuns Custom Interactions
+
+This page documents every custom interaction registered by HyGuns.
+
+The goal is simple:
+
+- find the interaction by name
+- see every supported field
+- understand the field type and accepted values
+- copy a full JSON example and adjust it
+
+## Table of Contents
+
+- [Interaction Naming](#interaction-naming)
+- [Hyguns_Shoot](#hyguns_shoot)
+- [Hyguns_Reload](#hyguns_reload)
+- [Hyguns_ReloadCheck](#hyguns_reloadcheck)
+- [Hyguns_ShootCheck](#hyguns_shootcheck)
+- [Hyguns_CanShoot](#hyguns_canshoot)
+- [Hyguns_Heat](#hyguns_heat)
+- [Hyguns_CheckHeat](#hyguns_checkheat)
+- [Hyguns_SetHeat](#hyguns_setheat)
+- [Hyguns_AddHeat](#hyguns_addheat)
+- [Hyguns_UseAmmo](#hyguns_useammo)
+- [Hyguns_CheckAmmo](#hyguns_checkammo)
+- [Hyguns_CheckAmmoType](#hyguns_checkammotype)
+- [Hyguns_SetAmmoType](#hyguns_setammotype)
+- [Hyguns_SetAmmo](#hyguns_setammo)
+- [Hyguns_AddAmmo](#hyguns_addammo)
+- [Hyguns_CheckZoom](#hyguns_checkzoom)
+- [Hyguns_SetZoom](#hyguns_setzoom)
+- [Hyguns_ResetZoom](#hyguns_resetzoom)
+- [Hyguns_CheckReloading](#hyguns_checkreloading)
+- [Hyguns_CancelReload](#hyguns_cancelreload)
+- [Hyguns_UpdateHud](#hyguns_updatehud)
+- [Hyguns_HideHud](#hyguns_hidehud)
+- [Scope_Zoom](#scope_zoom)
+- [Scope_Step_Zoom](#scope_step_zoom)
+- [Scope_Zoom_In](#scope_zoom_in)
+- [Scope_Zoom_Out](#scope_zoom_out)
+
+## Interaction Naming
+
+Most HyGuns interactions use the `Hyguns_` prefix at runtime.
+
+Examples:
+
+- `Hyguns_Shoot`
+- `Hyguns_Reload`
+- `Hyguns_SetAmmo`
+
+Scope interactions use plain string keys:
+
+- `Scope_Zoom`
+- `Scope_Step_Zoom`
+- `Scope_Zoom_In`
+- `Scope_Zoom_Out`
+
+---
+
+## Hyguns_Shoot
+
+Shoots the current weapon, consumes loaded ammo, applies ammo overrides, spawns projectiles, cancels reload, and may apply ammo-based fire delay.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_Shoot"` |
+| `SettingsOverrides` | object | No | omitted | Partial gun settings override object |
+| `SettingsOverrides.Projectiles.Count` | integer | No | weapon default | Projectile count for this use |
+| `SettingsOverrides.Projectiles.Spread` | number | No | weapon default | Projectile spread |
+| `SettingsOverrides.Projectiles.Damage` | integer | No | weapon default | Per-projectile damage |
+| `SettingsOverrides.Projectiles.ProjectileId` | string | No | weapon default | Projectile asset id |
+| `SettingsOverrides.Projectiles.ConfigId` | string | No | weapon default | Projectile config id |
+| `SettingsOverrides.Ammo.Capacity` | integer | No | weapon default | Max ammo override |
+| `SettingsOverrides.Fire.Cooldown` | number | No | weapon default | Fire override if you still use it in this chain context |
+| `SettingsOverrides.DealLethalDamage` | boolean | No | `false` | Whether this shot can deal lethal damage |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_Shoot",
+  "SettingsOverrides": {
+    "Projectiles": {
+      "Count": 8,
+      "Spread": 0.16,
+      "Damage": 5,
+      "ProjectileId": "Projectile_ShotgunPellet",
+      "ConfigId": "Shotgun"
+    },
+    "Ammo": {
+      "Capacity": 8
+    },
+    "Fire": {
+      "Cooldown": 0.25
+    },
+    "DealLethalDamage": false
+  }
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_CanShoot",
+  "Next": {
+    "Type": "Hyguns_Shoot"
+  }
+}
+```
+
+---
+
+## Hyguns_Reload
+
+Starts a reload on the held weapon. The actual completion is handled later by the runtime reload system.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_Reload"` |
+| `SettingsOverrides` | object | No | omitted | Partial ammo settings override |
+| `SettingsOverrides.Ammo.ItemId` | string | No | weapon default | Exact ammo item id to use for reload |
+| `SettingsOverrides.Ammo.Capacity` | integer | No | weapon default | Override runtime max ammo |
+| `SettingsOverrides.Ammo.Reload.Amount` | integer | No | weapon default / full mag | How much ammo is loaded by one reload |
+| `SettingsOverrides.Ammo.Reload.Time` | number | No | `1.5` | Reload duration in seconds |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_Reload",
+  "SettingsOverrides": {
+    "Ammo": {
+      "ItemId": "Ammo_Bullet_Base",
+      "Capacity": 30,
+      "Reload": {
+        "Amount": 10,
+        "Time": 0.85
+      }
+    }
+  }
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_ReloadCheck",
+  "Next": {
+    "Type": "Hyguns_Reload"
+  }
+}
+```
+
+---
+
+## Hyguns_ReloadCheck
+
+Checks whether the held weapon can be reloaded right now.
+
+Fails when:
+
+- player is already reloading
+- weapon is full
+- compatible ammo is not available
+- held item cannot be resolved properly
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_ReloadCheck"` |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_ReloadCheck"
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_ReloadCheck",
+  "Next": {
+    "Type": "Hyguns_Reload"
+  }
+}
+```
+
+---
+
+## Hyguns_ShootCheck
+
+Checks whether the held weapon has initialized ammo and can currently shoot.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_ShootCheck"` |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_ShootCheck"
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_ShootCheck",
+  "Next": {
+    "Type": "Hyguns_Shoot"
+  }
+}
+```
+
+---
+
+## Hyguns_CanShoot
+
+Checks whether the weapon is currently blocked by runtime fire delay.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_CanShoot"` |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_CanShoot"
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_CanShoot",
+  "Next": {
+    "Type": "Hyguns_Shoot"
+  }
+}
+```
+
+---
+
+## Hyguns_Heat
+
+Tracks weapon heat on use and fails when the weapon becomes overheated.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_Heat"` |
+| `OverheatEnabled` | boolean | No | `true` | `true` or `false` |
+| `OverheatTime` | number | No | `10.0` | Seconds required to overheat |
+| `CooldownTime` | number | No | `10.0` | Seconds required to cool down |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_Heat",
+  "OverheatEnabled": true,
+  "OverheatTime": 4.0,
+  "CooldownTime": 2.0
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_Heat",
+  "OverheatEnabled": true,
+  "OverheatTime": 4.0,
+  "CooldownTime": 2.0,
+  "Next": {
+    "Type": "Hyguns_Shoot"
+  }
+}
+```
+
+---
+
+## Hyguns_CheckHeat
+
+Checks current runtime heat without changing it.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_CheckHeat"` |
+| `Overheated` | boolean | No | omitted | `true` or `false`; if omitted, overheated state is not checked |
+| `MinHeat` | number | No | omitted | Minimum current heat in seconds |
+| `MaxHeat` | number | No | omitted | Maximum current heat in seconds |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_CheckHeat",
+  "Overheated": false,
+  "MinHeat": 1.0,
+  "MaxHeat": 3.5
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_CheckHeat",
+  "Overheated": false,
+  "MinHeat": 1.0,
+  "MaxHeat": 3.5,
+  "Next": {
+    "Type": "Hyguns_AddHeat",
+    "Amount": 0.25
+  }
+}
+```
+
+---
+
+## Hyguns_SetHeat
+
+Sets weapon heat directly.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_SetHeat"` |
+| `Amount` | number | Yes | `0.0` | Target heat in seconds. Must be `>= 0` |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_SetHeat",
+  "Amount": 2.5
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_SetHeat",
+  "Amount": 0.0
+}
+```
+
+---
+
+## Hyguns_AddHeat
+
+Adds heat to weapon heat directly.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_AddHeat"` |
+| `Amount` | number | Yes | `0.0` | Heat to add in seconds. Must be `>= 0` |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_AddHeat",
+  "Amount": 1.25
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_AddHeat",
+  "Amount": 0.35
+}
+```
+
+---
+
+## Hyguns_UseAmmo
+
+Consumes ammo without firing a projectile.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_UseAmmo"` |
+| `Amount` | integer | No | `1` | Ammo amount to consume |
+| `Available` | boolean | No | `false` | If `true`, consumes compatible ammo from inventory instead of loaded ammo |
+| `Buffered` | boolean | No | `false` | Exposed in JSON, currently not used by the logic |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_UseAmmo",
+  "Amount": 3,
+  "Available": true,
+  "Buffered": false
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_UseAmmo",
+  "Amount": 1
+}
+```
+
+---
+
+## Hyguns_CheckAmmo
+
+Checks whether enough ammo exists.
+
+By default it checks loaded ammo. If `Available = true`, it checks compatible inventory ammo.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_CheckAmmo"` |
+| `Amount` | integer | No | `1` | Minimum required ammo |
+| `Available` | boolean | No | `false` | `false` = loaded ammo, `true` = inventory ammo |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_CheckAmmo",
+  "Amount": 10,
+  "Available": true
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_CheckAmmo",
+  "Amount": 1,
+  "Available": false,
+  "Next": {
+    "Type": "Hyguns_Shoot"
+  }
+}
+```
+
+---
+
+## Hyguns_CheckAmmoType
+
+Checks currently loaded or selected ammo type.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_CheckAmmoType"` |
+| `AmmoItemId` | string | Yes | none | Ammo asset id, for example `"Ammo_Bullet_Base_Incendiary"` |
+| `Selected` | boolean | No | `false` | `false` = check loaded ammo type, `true` = check selected ammo type |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_CheckAmmoType",
+  "AmmoItemId": "Ammo_Bullet_Base_Incendiary",
+  "Selected": true
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_CheckAmmoType",
+  "AmmoItemId": "Ammo_Bullet_Base_Incendiary",
+  "Selected": false,
+  "Next": {
+    "Type": "Hyguns_SetAmmo",
+    "ToMax": true
+  }
+}
+```
+
+---
+
+## Hyguns_SetAmmoType
+
+Sets the weapon ammo type from the ammo registry.
+
+This writes:
+
+- selected ammo item id
+- loaded ammo item id
+- loaded ammo icon
+
+The interaction fails if the ammo type is not compatible with the held weapon.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_SetAmmoType"` |
+| `AmmoItemId` | string | Yes | none | Ammo asset id, for example `"Ammo_Bullet_Base_Incendiary"` |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_SetAmmoType",
+  "AmmoItemId": "Ammo_Bullet_Base_Incendiary"
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_SetAmmoType",
+  "AmmoItemId": "Ammo_Bullet_Base_Incendiary",
+  "Next": {
+    "Type": "Hyguns_SetAmmo",
+    "ToMax": true
+  }
+}
+```
+
+---
+
+## Hyguns_SetAmmo
+
+Sets loaded ammo amount directly.
+
+No inventory items are added or removed.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_SetAmmo"` |
+| `Amount` | integer | No | `0` | Exact ammo amount to set when `ToMax` is `false` |
+| `ToMax` | boolean | No | `false` | If `true`, fills ammo to max and ignores `Amount` |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_SetAmmo",
+  "Amount": 5,
+  "ToMax": false
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_SetAmmo",
+  "Amount": 0,
+  "ToMax": true
+}
+```
+
+---
+
+## Hyguns_AddAmmo
+
+Adds to currently loaded ammo and clamps to max ammo.
+
+No inventory items are added or removed.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_AddAmmo"` |
+| `Amount` | integer | No | `0` | Ammo amount to add when `ToMax` is `false` |
+| `ToMax` | boolean | No | `false` | If `true`, fills ammo to max and ignores `Amount` |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_AddAmmo",
+  "Amount": 2,
+  "ToMax": false
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_AddAmmo",
+  "Amount": 0,
+  "ToMax": true
+}
+```
+
+---
+
+## Hyguns_CheckZoom
+
+Checks zoom state and zoom step.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_CheckZoom"` |
+| `Zoomed` | boolean | No | omitted | If set, requires current zoom state to match |
+| `MinStep` | integer | No | omitted | Minimum allowed zoom step |
+| `MaxStep` | integer | No | omitted | Maximum allowed zoom step |
+| `ExactStep` | integer | No | omitted | Exact required zoom step |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_CheckZoom",
+  "Zoomed": true,
+  "MinStep": 1,
+  "MaxStep": 3,
+  "ExactStep": 2
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_CheckZoom",
+  "Zoomed": true,
+  "ExactStep": 2
+}
+```
+
+---
+
+## Hyguns_SetZoom
+
+Enables zoom and optionally forces an exact zoom step.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_SetZoom"` |
+| `OverlayTexturePath` | string | No | omitted | Overlay texture asset path |
+| `MaxDistance` | number | No | zoom default | Max camera distance |
+| `MinDistance` | number | No | zoom default | Min camera distance |
+| `DefaultZoomMultiplier` | number | No | zoom default | Base zoom multiplier |
+| `MaxZoomMultiplier` | number | No | zoom default | Max zoom multiplier |
+| `ZoomMultiplierStep` | number | No | zoom default | Zoom step size |
+| `ExactStep` | integer | No | `0` | Exact zoom step to apply immediately |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_SetZoom",
+  "OverlayTexturePath": "UI/Scope/ScopeOverlay.png",
+  "MaxDistance": 18.0,
+  "MinDistance": 1.0,
+  "DefaultZoomMultiplier": 1.0,
+  "MaxZoomMultiplier": 3.0,
+  "ZoomMultiplierStep": 0.5,
+  "ExactStep": 2
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_SetZoom",
+  "ExactStep": 1
+}
+```
+
+---
+
+## Hyguns_ResetZoom
+
+Disables the current zoom state.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_ResetZoom"` |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_ResetZoom"
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_ResetZoom"
+}
+```
+
+---
+
+## Hyguns_CheckReloading
+
+Checks whether the player is currently reloading.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_CheckReloading"` |
+| `Reloading` | boolean | No | `true` | `true` = require active reload, `false` = require no reload |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_CheckReloading",
+  "Reloading": false
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_CheckReloading",
+  "Reloading": false,
+  "Next": {
+    "Type": "Hyguns_Reload"
+  }
+}
+```
+
+---
+
+## Hyguns_CancelReload
+
+Cancels the current player reload.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_CancelReload"` |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_CancelReload"
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_CancelReload"
+}
+```
+
+---
+
+## Hyguns_UpdateHud
+
+Refreshes ammo HUD for the current player and held item.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_UpdateHud"` |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_UpdateHud"
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_UpdateHud"
+}
+```
+
+---
+
+## Hyguns_HideHud
+
+Hides ammo HUD for the current player.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_HideHud"` |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_HideHud"
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_HideHud"
+}
+```
+
+---
+
+## Scope_Zoom
+
+Toggles scope zoom mode.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Scope_Zoom"` |
+| `OverlayTexturePath` | string | No | omitted | Overlay texture asset path |
+| `MaxDistance` | number | No | zoom default | Max camera distance |
+| `MinDistance` | number | No | zoom default | Min camera distance |
+| `DefaultZoomMultiplier` | number | No | zoom default | Base zoom multiplier |
+| `MaxZoomMultiplier` | number | No | zoom default | Max zoom multiplier |
+| `ZoomMultiplierStep` | number | No | zoom default | Zoom step size |
+
+### Full Example
+
+```json
+{
+  "Type": "Scope_Zoom",
+  "OverlayTexturePath": "UI/Scope/ScopeOverlay.png",
+  "MaxDistance": 20.0,
+  "MinDistance": 1.0,
+  "DefaultZoomMultiplier": 1.0,
+  "MaxZoomMultiplier": 2.5,
+  "ZoomMultiplierStep": 0.5
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Scope_Zoom"
+}
+```
+
+---
+
+## Scope_Step_Zoom
+
+Cycles to the next zoom step while already scoped.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Scope_Step_Zoom"` |
+
+### Full Example
+
+```json
+{
+  "Type": "Scope_Step_Zoom"
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Scope_Step_Zoom"
+}
+```
+
+---
+
+## Scope_Zoom_In
+
+Increases zoom step while scoped.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Scope_Zoom_In"` |
+
+### Full Example
+
+```json
+{
+  "Type": "Scope_Zoom_In"
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Scope_Zoom_In"
+}
+```
+
+---
+
+## Scope_Zoom_Out
+
+Decreases zoom step while scoped.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Scope_Zoom_Out"` |
+
+### Full Example
+
+```json
+{
+  "Type": "Scope_Zoom_Out"
+}
+```
+
+### Typical Usage
+
+```json
+{
+  "Type": "Scope_Zoom_Out"
+}
+```
+
