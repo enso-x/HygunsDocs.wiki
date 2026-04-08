@@ -1,4 +1,4 @@
-# HyGuns Assets JSON Guide
+# HyGuns JSON Assets Guide
 
 This page documents the main HyGuns JSON blocks used in weapon and ammo item assets.
 
