@@ -414,7 +414,6 @@ Consumes ammo without firing a projectile.
 | `Type` | string | Yes | none | Must be `"Hyguns_UseAmmo"` |
 | `Amount` | integer | No | `1` | Ammo amount to consume |
 | `Available` | boolean | No | `false` | If `true`, consumes compatible ammo from inventory instead of loaded ammo |
-| `Buffered` | boolean | No | `false` | Exposed in JSON, currently not used by the logic |
 
 ### Full Example
 
@@ -422,8 +421,7 @@ Consumes ammo without firing a projectile.
 {
   "Type": "Hyguns_UseAmmo",
   "Amount": 3,
-  "Available": true,
-  "Buffered": false
+  "Available": true
 }
 ```
 
