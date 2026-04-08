@@ -263,7 +263,15 @@ Checks whether the weapon is currently blocked by runtime fire delay.
 
 ## Hyguns_Heat
 
-Tracks weapon heat on use and fails when the weapon becomes overheated.
+Marks the held weapon as actively firing for the heat runtime.
+
+The heat runtime system then handles:
+
+- heat gain while the interaction keeps being triggered
+- passive cooling after the player stops firing
+- forced cooling while the weapon is overheated
+
+This interaction itself does not directly cool the weapon. It only updates active-fire state and fails while the weapon is still overheated.
 
 ### Fields
 
@@ -271,8 +279,8 @@ Tracks weapon heat on use and fails when the weapon becomes overheated.
 |---|---|---:|---|---|
 | `Type` | string | Yes | none | Must be `"Hyguns_Heat"` |
 | `OverheatEnabled` | boolean | No | `true` | `true` or `false` |
-| `OverheatTime` | number | No | `10.0` | Seconds required to overheat |
-| `CooldownTime` | number | No | `10.0` | Seconds required to cool down |
+| `OverheatTime` | number | No | `10.0` | Time in seconds to go from `0.0` heat to `1.0` heat while continuously firing |
+| `CooldownTime` | number | No | `10.0` | Time in seconds to go from `1.0` heat to `0.0` heat while cooling |
 
 ### Full Example
 
@@ -291,10 +299,11 @@ Tracks weapon heat on use and fails when the weapon becomes overheated.
 {
   "Type": "Hyguns_Heat",
   "OverheatEnabled": true,
-  "OverheatTime": 4.0,
-  "CooldownTime": 2.0,
+  "OverheatTime": 10.0,
+  "CooldownTime": 4.0,
   "Next": {
-    "Type": "Hyguns_Shoot"
+    "Type": "Hyguns_UseAmmo",
+    "Amount": 1
   }
 }
 ```
@@ -311,8 +320,8 @@ Checks current runtime heat without changing it.
 |---|---|---:|---|---|
 | `Type` | string | Yes | none | Must be `"Hyguns_CheckHeat"` |
 | `Overheated` | boolean | No | omitted | `true` or `false`; if omitted, overheated state is not checked |
-| `MinHeat` | number | No | omitted | Minimum current heat in seconds |
-| `MaxHeat` | number | No | omitted | Maximum current heat in seconds |
+| `MinHeat` | number | No | omitted | Minimum current heat value in range `0.0..1.0` |
+| `MaxHeat` | number | No | omitted | Maximum current heat value in range `0.0..1.0` |
 
 ### Full Example
 
@@ -320,8 +329,8 @@ Checks current runtime heat without changing it.
 {
   "Type": "Hyguns_CheckHeat",
   "Overheated": false,
-  "MinHeat": 1.0,
-  "MaxHeat": 3.5
+  "MinHeat": 0.25,
+  "MaxHeat": 0.75
 }
 ```
 
@@ -331,11 +340,11 @@ Checks current runtime heat without changing it.
 {
   "Type": "Hyguns_CheckHeat",
   "Overheated": false,
-  "MinHeat": 1.0,
-  "MaxHeat": 3.5,
+  "MinHeat": 0.25,
+  "MaxHeat": 0.75,
   "Next": {
     "Type": "Hyguns_AddHeat",
-    "Amount": 0.25
+    "Amount": 0.1
   }
 }
 ```
@@ -344,21 +353,21 @@ Checks current runtime heat without changing it.
 
 ## Hyguns_SetHeat
 
-Sets weapon heat directly.
+Sets weapon heat directly as a normalized heat value.
 
 ### Fields
 
 | Field | Type | Required | Default | Accepted Values / Meaning |
 |---|---|---:|---|---|
 | `Type` | string | Yes | none | Must be `"Hyguns_SetHeat"` |
-| `Amount` | number | Yes | `0.0` | Target heat in seconds. Must be `>= 0` |
+| `Amount` | number | Yes | `0.0` | Target heat value in range `0.0..1.0` |
 
 ### Full Example
 
 ```json
 {
   "Type": "Hyguns_SetHeat",
-  "Amount": 2.5
+  "Amount": 0.5
 }
 ```
 
@@ -375,21 +384,21 @@ Sets weapon heat directly.
 
 ## Hyguns_AddHeat
 
-Adds heat to weapon heat directly.
+Adds to current weapon heat directly as a normalized heat value.
 
 ### Fields
 
 | Field | Type | Required | Default | Accepted Values / Meaning |
 |---|---|---:|---|---|
 | `Type` | string | Yes | none | Must be `"Hyguns_AddHeat"` |
-| `Amount` | number | Yes | `0.0` | Heat to add in seconds. Must be `>= 0` |
+| `Amount` | number | Yes | `0.0` | Heat to add in range `0.0..1.0` |
 
 ### Full Example
 
 ```json
 {
   "Type": "Hyguns_AddHeat",
-  "Amount": 1.25
+  "Amount": 0.15
 }
 ```
 
@@ -398,7 +407,7 @@ Adds heat to weapon heat directly.
 ```json
 {
   "Type": "Hyguns_AddHeat",
-  "Amount": 0.35
+  "Amount": 0.1
 }
 ```
 
