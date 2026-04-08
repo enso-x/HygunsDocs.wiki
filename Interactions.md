@@ -27,6 +27,7 @@ The goal is simple:
 - [Hyguns_SetAmmoType](#hyguns_setammotype)
 - [Hyguns_SetAmmo](#hyguns_setammo)
 - [Hyguns_AddAmmo](#hyguns_addammo)
+- [Hyguns_SyncAmmo](#hyguns_syncammo)
 - [Hyguns_CheckZoom](#hyguns_checkzoom)
 - [Hyguns_SetZoom](#hyguns_setzoom)
 - [Hyguns_ResetZoom](#hyguns_resetzoom)
@@ -407,6 +408,8 @@ Adds heat to weapon heat directly.
 
 Consumes ammo without firing a projectile.
 
+When this interaction changes loaded ammo on a held weapon, HyGuns now schedules metadata sync automatically on chain completion.
+
 ### Fields
 
 | Field | Type | Required | Default | Accepted Values / Meaning |
@@ -525,6 +528,8 @@ This writes:
 
 The interaction fails if the ammo type is not compatible with the held weapon.
 
+When this interaction changes loaded ammo on a held weapon, HyGuns now schedules metadata sync automatically on chain completion.
+
 ### Fields
 
 | Field | Type | Required | Default | Accepted Values / Meaning |
@@ -562,6 +567,8 @@ Sets loaded ammo amount directly.
 
 No inventory items are added or removed.
 
+When this interaction changes loaded ammo on a held weapon, HyGuns now schedules metadata sync automatically on chain completion.
+
 ### Fields
 
 | Field | Type | Required | Default | Accepted Values / Meaning |
@@ -598,6 +605,8 @@ Adds to currently loaded ammo and clamps to max ammo.
 
 No inventory items are added or removed.
 
+When this interaction changes loaded ammo on a held weapon, HyGuns now schedules metadata sync automatically on chain completion.
+
 ### Fields
 
 | Field | Type | Required | Default | Accepted Values / Meaning |
@@ -623,6 +632,30 @@ No inventory items are added or removed.
   "Type": "Hyguns_AddAmmo",
   "Amount": 0,
   "ToMax": true
+}
+```
+
+---
+
+## Hyguns_SyncAmmo
+
+Commits current held weapon ammo runtime state into item metadata immediately.
+
+You usually do not need this after `Hyguns_UseAmmo`, `Hyguns_SetAmmo`, `Hyguns_AddAmmo`, or `Hyguns_SetAmmoType`, because those interactions already schedule ammo sync automatically when the current interaction chain completes.
+
+Use this when you explicitly want to force metadata persistence at a specific point in a chain.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_SyncAmmo"` |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_SyncAmmo"
 }
 ```
 
@@ -976,4 +1009,3 @@ Decreases zoom step while scoped.
   "Type": "Scope_Zoom_Out"
 }
 ```
-
