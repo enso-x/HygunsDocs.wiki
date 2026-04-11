@@ -46,7 +46,7 @@ Typical weapon root:
   },
   "HyGuns": {
     "Settings": {
-      "WeaponIcon": "Icons/ItemsGenerated/Weapon_Rifle_Base.png"
+      "WeaponIcon": "Weapons/AK47.png"
     }
   }
 }
@@ -88,7 +88,7 @@ This block is read from:
 
 | Field | Type | Required | Default | Accepted Values / Meaning |
 |---|---|---:|---|---|
-| `WeaponIcon` | string | No | omitted | Weapon icon path used by HyGuns UI |
+| `WeaponIcon` | string | No | omitted | Weapon HUD icon path relative to `Common/UI/Custom`, for example `"Weapons/AK47.png"` |
 | `DealLethalDamage` | boolean | No | omitted | `true` or `false` |
 | `Ammo` | object | No | omitted | Weapon ammo settings block |
 | `Fire` | object | No | omitted | Weapon fire settings block |
@@ -104,7 +104,7 @@ This block is read from:
 {
   "HyGuns": {
     "Settings": {
-      "WeaponIcon": "Icons/ItemsGenerated/Weapon_Rifle_Base.png",
+      "WeaponIcon": "Weapons/AK47.png",
       "DealLethalDamage": false,
       "Ammo": {
         "Family": "Bullet",
@@ -176,7 +176,7 @@ This block is read from:
 {
   "HyGuns": {
     "Settings": {
-      "WeaponIcon": "Icons/ItemsGenerated/Weapon_Shotgun_Base.png",
+      "WeaponIcon": "Weapons/DoubleBarrel.png",
       "Ammo": {
         "Family": "Shell",
         "WeaponClass": "Shotgun",
@@ -626,7 +626,7 @@ This block is read from:
 |---|---|---:|---|---|
 | `Family` | string or string[] | No | omitted | Ammo family id. If an array is used, the first value is taken |
 | `WeaponClass` | string or string[] | No | omitted | Ammo weapon class. If an array is used, the first value is taken |
-| `Icon` | string or string[] | No | omitted | Ammo icon path. If an array is used, the first value is taken |
+| `Icon` | string or string[] | No | omitted | Ammo HUD icon path relative to `Common/UI/Custom`, for example `"Ammo/Ammo_Pistol.png"`. If an array is used, the first value is taken |
 | `SettingsOverrides` | object | No | omitted | Partial `HyGuns.Settings` override block applied when this ammo is used |
 | `Interactions` | object | No | omitted | Ammo event interaction lists |
 | `Piles` | object | No | omitted | Runtime-generated pile item settings |
@@ -647,7 +647,7 @@ Also read from the item root:
     "AmmoSettings": {
       "Family": "Bullet",
       "WeaponClass": "Rifle",
-      "Icon": "Icons/ItemsGenerated/Ammo_Bullet_Base.png",
+      "Icon": "Ammo/Ammo_Rifle.png",
       "SettingsOverrides": {
         "Projectiles": {
           "ProjectileId": "Projectile_Bullet_Incendiary",
@@ -730,7 +730,7 @@ Also read from the item root:
     "AmmoSettings": {
       "Family": "Rocket",
       "WeaponClass": "Launcher",
-      "Icon": "Icons/ItemsGenerated/Ammo_Rocket_Base.png",
+      "Icon": "Ammo/Ammo_Rifle.png",
       "SettingsOverrides": {
         "Projectiles": {
           "ProjectileId": "Projectile_Rocket_Base",
@@ -755,7 +755,7 @@ This block uses the same structure as `HyGuns.Settings`, but it only overrides v
 
 | Field | Type | Required | Default | Accepted Values / Meaning |
 |---|---|---:|---|---|
-| `WeaponIcon` | string | No | omitted | Override weapon icon |
+| `WeaponIcon` | string | No | omitted | Override weapon HUD icon path relative to `Common/UI/Custom`, for example `"Weapons/AK47.png"` |
 | `DealLethalDamage` | boolean | No | omitted | Override lethal damage flag |
 | `Ammo` | object | No | omitted | Override weapon ammo settings |
 | `Fire` | object | No | omitted | Override fire settings |
@@ -770,7 +770,7 @@ This block uses the same structure as `HyGuns.Settings`, but it only overrides v
 ```json
 {
   "SettingsOverrides": {
-    "WeaponIcon": "Icons/ItemsGenerated/Weapon_Rifle_Incendiary.png",
+    "WeaponIcon": "Weapons/AK47.png",
     "DealLethalDamage": true,
     "Ammo": {
       "ItemId": "Ammo_Bullet_Base_Incendiary",
