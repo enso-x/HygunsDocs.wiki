@@ -281,6 +281,15 @@ This interaction itself does not directly cool the weapon. It only updates activ
 | `OverheatEnabled` | boolean | No | `true` | `true` or `false` |
 | `OverheatTime` | number | No | `10.0` | Time in seconds to go from `0.0` heat to `1.0` heat while continuously firing |
 | `CooldownTime` | number | No | `10.0` | Time in seconds to go from `1.0` heat to `0.0` heat while cooling |
+| `UI` | object | No | default heat HUD style | Optional heat HUD visual style applied by this interaction |
+| `UI.Offset` | number array | No | `[-12, 0]` | Root offset as `[Left, Top]` |
+| `UI.Size` | number | No | `128` | Shared size applied to the progress bar and outline |
+| `UI.ValueRange` | number array | No | `[0.25, 1.0]` | Maps heat progress `0.0..1.0` into this progress bar value range |
+| `UI.Heat.TexturePath` | string | No | `"CircularProgressBarMask.png"` | Mask texture for `#OverheatProgress` |
+| `UI.Heat.Offset` | number array | No | `[-128, 0]` | Progress bar anchor offset as `[Left, Top]` |
+| `UI.HeatOutline.TexturePath` | string | No | `"CircularProgressBarMaskOutline.png"` | Outline texture for `#OverheatProgressOutline.Background` |
+| `UI.HeatOutline.Offset` | number array | No | `[0, -1]` | Outline background anchor offset as `[Left, Top]` |
+| `UI.Gradient` | object or string array | No | white -> yellow -> orange -> red | Color gradient for heat progress. Object keys are stops `0.0..1.0`; arrays can contain any number of colors and are distributed evenly |
 
 ### Full Example
 
@@ -289,9 +298,38 @@ This interaction itself does not directly cool the weapon. It only updates activ
   "Type": "Hyguns_Heat",
   "OverheatEnabled": true,
   "OverheatTime": 4.0,
-  "CooldownTime": 2.0
+  "CooldownTime": 2.0,
+  "UI": {
+    "Offset": [-12, 0],
+    "Size": 128,
+    "ValueRange": [0.25, 1.0],
+    "Heat": {
+      "TexturePath": "CircularProgressBarMask.png",
+      "Offset": [-128, 0]
+    },
+    "HeatOutline": {
+      "TexturePath": "CircularProgressBarMaskOutline.png",
+      "Offset": [0, -1]
+    },
+    "Gradient": {
+      "0": "#FF8800",
+      "0.25": "#FF0000",
+      "0.5": "#FFFF00",
+      "1": "#FF00FF"
+    }
+  }
 }
 ```
+
+Array gradient shorthand:
+
+```json
+{
+  "Gradient": ["#FF0000", "#00FF00", "#0000FF"]
+}
+```
+
+The array can contain any number of colors. With three colors, stops are generated as `0.0`, `0.5`, and `1.0`. With four colors, stops are generated as approximately `0.0`, `0.333`, `0.666`, and `1.0`. With five colors, stops are `0.0`, `0.25`, `0.5`, `0.75`, and `1.0`, and so on.
 
 ### Typical Usage
 
@@ -301,6 +339,10 @@ This interaction itself does not directly cool the weapon. It only updates activ
   "OverheatEnabled": true,
   "OverheatTime": 10.0,
   "CooldownTime": 4.0,
+  "UI": {
+    "ValueRange": [0.25, 1.0],
+    "Gradient": ["#FFFFFF", "#FFFF00", "#FF8000", "#FF0000"]
+  },
   "Next": {
     "Type": "Hyguns_UseAmmo",
     "Amount": 1
