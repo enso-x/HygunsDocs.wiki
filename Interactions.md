@@ -283,7 +283,7 @@ This interaction itself does not directly cool the weapon. It only updates activ
 | `CooldownTime` | number | No | `10.0` | Time in seconds to go from `1.0` heat to `0.0` heat while cooling |
 | `UI` | object | No | default heat HUD style | Optional heat HUD visual style applied by this interaction |
 | `UI.Offset` | number array | No | `[-12, 0]` | Root offset as `[Left, Top]` |
-| `UI.Size` | number | No | `128` | Shared size applied to the progress bar and outline |
+| `UI.Size` | number or number array | No | `[128, 128]` | Shared size applied to the progress bar and outline. Prefer `[Width, Height]`; a single number is treated as square size for compatibility |
 | `UI.ValueRange` | number array | No | `[0.25, 1.0]` | Maps heat progress `0.0..1.0` into this progress bar value range |
 | `UI.Heat.TexturePath` | string | No | `"CircularProgressBarMask.png"` | Mask texture for `#OverheatProgress` |
 | `UI.Heat.Offset` | number array | No | `[-128, 0]` | Progress bar anchor offset as `[Left, Top]` |
@@ -301,7 +301,7 @@ This interaction itself does not directly cool the weapon. It only updates activ
   "CooldownTime": 2.0,
   "UI": {
     "Offset": [-12, 0],
-    "Size": 128,
+    "Size": [128, 128],
     "ValueRange": [0.25, 1.0],
     "Heat": {
       "TexturePath": "CircularProgressBarMask.png",
