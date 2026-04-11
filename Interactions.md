@@ -282,12 +282,11 @@ This interaction itself does not directly cool the weapon. It only updates activ
 | `OverheatTime` | number | No | `10.0` | Time in seconds to go from `0.0` heat to `1.0` heat while continuously firing |
 | `CooldownTime` | number | No | `10.0` | Time in seconds to go from `1.0` heat to `0.0` heat while cooling |
 | `UI` | object | No | default heat HUD style | Optional heat HUD visual style applied by this interaction |
-| `UI.Offset` | number array | No | `[-12, 0]` | Root offset as `[Left, Top]` |
+| `UI.Offset` | number array | No | `[-12, 0]` | Root offset as `[Left, Top]`. Use this to move the whole heat HUD |
 | `UI.Size` | number or number array | No | `[128, 128]` | Shared size applied to the progress bar and outline. Prefer `[Width, Height]`; a single number is treated as square size for compatibility |
 | `UI.ValueRange` | number array | No | `[0.25, 1.0]` | Maps heat progress `0.0..1.0` into this progress bar value range |
-| `UI.Heat.TexturePath` | string | No | `"CircularProgressBarMask.png"` | Mask texture for `#OverheatProgress` |
-| `UI.Heat.Offset` | number array | No | `[0, 0]` | Progress bar offset relative to the outline position as `[Left, Top]`. The real anchor automatically includes `-Width` so `[0, 0]` overlaps the outline |
-| `UI.HeatOutline.TexturePath` | string | No | `"CircularProgressBarMaskOutline.png"` | Outline texture for `#OverheatProgressOutline.Background` |
+| `UI.Heat.TexturePath` | string | No | `"Hud/CircularProgressBarMask.png"` | Mask texture for `#OverheatProgress`. Path is relative to `Common/UI/Custom`; bare filenames are treated as `Hud/<filename>` for the built-in heat HUD |
+| `UI.HeatOutline.TexturePath` | string | No | `"Hud/CircularProgressBarMaskOutline.png"` | Outline texture for `#OverheatProgressOutline.Background`. Path is relative to `Common/UI/Custom`; bare filenames are treated as `Hud/<filename>` for the built-in heat HUD |
 | `UI.HeatOutline.Offset` | number array | No | `[0, -1]` | Outline background anchor offset as `[Left, Top]` |
 | `UI.Gradient` | object or string array | No | white -> yellow -> orange -> red | Color gradient for heat progress. Object keys are stops `0.0..1.0`; arrays can contain any number of colors and are distributed evenly |
 
@@ -304,11 +303,10 @@ This interaction itself does not directly cool the weapon. It only updates activ
     "Size": [128, 128],
     "ValueRange": [0.25, 1.0],
     "Heat": {
-      "TexturePath": "CircularProgressBarMask.png",
-      "Offset": [0, 0]
+      "TexturePath": "Hud/CircularProgressBarMask.png"
     },
     "HeatOutline": {
-      "TexturePath": "CircularProgressBarMaskOutline.png",
+      "TexturePath": "Hud/CircularProgressBarMaskOutline.png",
       "Offset": [0, -1]
     },
     "Gradient": {
