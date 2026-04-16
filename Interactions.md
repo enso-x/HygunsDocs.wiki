@@ -35,6 +35,8 @@ The goal is simple:
 - [Hyguns_CancelReload](#hyguns_cancelreload)
 - [Hyguns_UpdateHud](#hyguns_updatehud)
 - [Hyguns_HideHud](#hyguns_hidehud)
+- [Hyguns_Holding](#hyguns_holding)
+- [Hyguns_CheckDurability](#hyguns_checkdurability)
 - [Scope_Zoom](#scope_zoom)
 - [Scope_Step_Zoom](#scope_step_zoom)
 - [Scope_Zoom_In](#scope_zoom_in)
@@ -263,31 +265,35 @@ Checks whether the weapon is currently blocked by runtime fire delay.
 
 ## Hyguns_Heat
 
-Marks the held weapon as actively firing for the heat runtime.
+Marks the held item as actively heating for the heat runtime.
 
 The heat runtime system then handles:
 
 - heat gain while the interaction keeps being triggered
-- passive cooling after the player stops firing
-- forced cooling while the weapon is overheated
+- passive cooling after the item stops heating
+- forced cooling while the item is overheated
 
-This interaction itself does not directly cool the weapon. It only updates active-fire state and fails while the weapon is still overheated.
+This interaction itself does not directly cool the item. It updates active heat state and fails while the item is still overheated.
 
 ### Fields
 
-| Field | Type | Required | Default | Accepted Values / Meaning |
-|---|---|---:|---|---|
-| `Type` | string | Yes | none | Must be `"Hyguns_Heat"` |
-| `OverheatEnabled` | boolean | No | `true` | `true` or `false` |
-| `OverheatTime` | number | No | `10.0` | Time in seconds to go from `0.0` heat to `1.0` heat while continuously firing |
-| `CooldownTime` | number | No | `10.0` | Time in seconds to go from `1.0` heat to `0.0` heat while cooling |
-| `UI` | object | No | default heat HUD style | Optional heat HUD visual style applied by this interaction |
-| `UI.Offset` | number array | No | `[-12, 0]` | Root offset as `[Left, Top]`. Use this to move the whole heat HUD |
-| `UI.Size` | number or number array | No | `[128, 128]` | Shared size applied to the progress bar and outline. Prefer `[Width, Height]`; a single number is treated as square size for compatibility |
-| `UI.ValueRange` | number array | No | `[0.25, 1.0]` | Maps heat progress `0.0..1.0` into this progress bar value range |
-| `UI.Heat.TexturePath` | string | No | `"Hud/CircularProgressBarMask.png"` | Mask texture for `#OverheatProgress`. Path is relative to `Common/UI/Custom`; bare filenames are treated as `Hud/<filename>` for the built-in heat HUD |
-| `UI.HeatOutline.TexturePath` | string | No | `"Hud/CircularProgressBarMaskOutline.png"` | Outline texture for `#OverheatProgressOutline.Background`. Path is relative to `Common/UI/Custom`; bare filenames are treated as `Hud/<filename>` for the built-in heat HUD |
-| `UI.HeatOutline.Offset` | number array | No | `[0, -1]` | Outline background anchor offset as `[Left, Top]` |
+| Field | Type | Required | Default                          | Accepted Values / Meaning |
+|---|---|---:|----------------------------------|---|
+| `Type` | string | Yes | none                             | Must be `"Hyguns_Heat"` |
+| `OverheatEnabled` | boolean | No | `true`                           | `true` or `false` |
+| `OverheatTime` | number | No | `10.0`                           | Time in seconds to go from `0.0` heat to `1.0` heat while continuously firing |
+| `CooldownTime` | number | No | `10.0`                           | Time in seconds to go from `1.0` heat to `0.0` heat while cooling |
+| `UI` | object | No | default heat HUD style           | Optional heat HUD visual style applied by this interaction |
+| `UI.Bar` | string | No | `"Bars/HalfCircular"`            | Folder path relative to `Common/UI/Custom`. The folder must contain `Mask.png`, `Outline.png`, and `Overlay.png`. `UI.BarPath` is also accepted as an alias |
+| `UI.Offset` | number array | No | `[0, 0]`                         | Root offset as `[Left, Top]`. Use this to move the whole heat HUD |
+| `UI.Size` | number or number array | No | `[128, 128]`                     | Shared size applied to the progress bar and outline. Prefer `[Width, Height]`; a single number is treated as square size for compatibility |
+| `UI.ValueRange` | number array | No | `[0.25, 0.75]`                   | Maps heat progress `0.0..1.0` into this progress bar value range |
+| `UI.Heat.TexturePath` | string | No | `"<UI.Bar>/Mask.png"`            | Optional explicit mask texture override for `#OverheatProgress`. Path is relative to `Common/UI/Custom`; if set, it has priority over `UI.Bar` for the mask only |
+| `UI.Heat.Offset` | number array | No | `[0, 0]`                         | Progress bar anchor offset as `[Left, Top]` |
+| `UI.HeatOutline.TexturePath` | string | No | `"<UI.Bar>/Outline.png"`         | Optional explicit outline texture override for `#OverheatProgressOutline.Background`. Path is relative to `Common/UI/Custom`; if set, it has priority over `UI.Bar` for the outline only |
+| `UI.HeatOutline.Offset` | number array | No | `[0, 0]`                         | Outline background anchor offset as `[Left, Top]`. Use only when a specific outline asset needs compensation |
+| `UI.HeatOverlay.TexturePath` | string | No | `"<UI.Bar>/Overlay.png"`         | Optional explicit overlay texture override for `#OverheatProgressOverlay.Background`. Path is relative to `Common/UI/Custom`; if set, it has priority over `UI.Bar` for the overlay only |
+| `UI.HeatOverlay.Offset` | number array | No | `[0, 0]`                         | Overlay anchor offset as `[Left, Top]` |
 | `UI.Gradient` | object or string array | No | white -> yellow -> orange -> red | Color gradient for heat progress. Object keys are stops `0.0..1.0`; arrays can contain any number of colors and are distributed evenly |
 
 ### Full Example
@@ -299,21 +305,40 @@ This interaction itself does not directly cool the weapon. It only updates activ
   "OverheatTime": 4.0,
   "CooldownTime": 2.0,
   "UI": {
+    "Bar": "Bars/CircularFlame",
     "Offset": [-12, 0],
     "Size": [128, 128],
     "ValueRange": [0.25, 1.0],
     "Heat": {
-      "TexturePath": "Hud/CircularProgressBarMask.png"
-    },
+      "TexturePath": "Bars/CircularFlame/Mask.png", // This value overrides `Bar`
+	  "Offset": [0, 0]
+	},
     "HeatOutline": {
-      "TexturePath": "Hud/CircularProgressBarMaskOutline.png",
-      "Offset": [0, -1]
+      "TexturePath": "Bars/CircularFlame/Outline.png", // This value overrides `Bar`
+      "Offset": [0, 0]
+    },
+    "HeatOverlay": {
+      "TexturePath": "Bars/CircularFlame/Overlay.png",
+      "Offset": [0, 0]
     },
     "Gradient": {
       "0": "#FF8800",
       "0.25": "#FF0000",
       "0.5": "#FFFF00",
       "1": "#FF00FF"
+    }
+  }
+}
+```
+
+Hybrid bar example. This uses `Bars/CircularFlame/Mask.png` from `UI.Bar`, but overrides only the outline:
+
+```json
+{
+  "UI": {
+    "Bar": "Bars/CircularFlame",
+    "HeatOutline": {
+      "TexturePath": "Bars/Circular/Outline.png"
     }
   }
 }
@@ -393,14 +418,14 @@ Checks current runtime heat without changing it.
 
 ## Hyguns_SetHeat
 
-Sets weapon heat directly as a normalized heat value.
+Sets held item heat directly as a normalized heat value.
 
 ### Fields
 
 | Field | Type | Required | Default | Accepted Values / Meaning |
 |---|---|---:|---|---|
 | `Type` | string | Yes | none | Must be `"Hyguns_SetHeat"` |
-| `Amount` | number | Yes | `0.0` | Target heat value in range `0.0..1.0` |
+| `Amount` | number | No | `0.0` | Target heat value in range `0.0..1.0` |
 
 ### Full Example
 
@@ -424,14 +449,14 @@ Sets weapon heat directly as a normalized heat value.
 
 ## Hyguns_AddHeat
 
-Adds to current weapon heat directly as a normalized heat value.
+Adds to current held item heat directly as a normalized heat value.
 
 ### Fields
 
 | Field | Type | Required | Default | Accepted Values / Meaning |
 |---|---|---:|---|---|
 | `Type` | string | Yes | none | Must be `"Hyguns_AddHeat"` |
-| `Amount` | number | Yes | `0.0` | Heat to add in range `0.0..1.0` |
+| `Amount` | number | No | `0.0` | Heat to add in range `0.0..1.0` |
 
 ### Full Example
 
@@ -932,6 +957,154 @@ Hides ammo HUD for the current player.
 ```json
 {
   "Type": "Hyguns_HideHud"
+}
+```
+
+---
+
+## Hyguns_Holding
+
+Checks the active item in the main hand by default, independent of the interaction source.
+
+The short type name `Holding` is also registered.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_Holding"` or `"Holding"` |
+| `Utility` | boolean | No | `false` | `true` = active utility hand, `false` = active main hand |
+| `ItemId` | string | No | omitted | Single accepted item asset id |
+| `ItemIds` | string array | No | `[]` | Accepted item asset ids. The check passes if the active item matches any one of them |
+| `Select` | object | No | `{}` | Optional map of matched item asset id to InteractionVars overrides. `Select` keys also count as accepted item ids. When the active item matches a key, its vars are overlaid before `Next` runs |
+
+### Full Example
+
+```json
+{
+  "Type": "Holding",
+  "Utility": true,
+  "ItemIds": [
+    "Ammo_Box_Tier_I",
+    "Ammo_Box_Tier_II",
+    "Ammo_Box_Tier_III"
+  ],
+  "Next": {
+    "Type": "Hyguns_ReloadCheck",
+    "Next": {
+      "Type": "Hyguns_Reload"
+    }
+  },
+  "Failed": {
+    "Type": "Simple",
+    "RunTime": 0.1
+  }
+}
+```
+
+### Select Example
+
+```json
+{
+  "Type": "Holding",
+  "Utility": true,
+  "ItemIds": [
+    "Furniture_Crude_Torch",
+    "Furniture_Ancient_Torch",
+    "Furniture_Temple_Emerald_Torch",
+    "Furniture_Human_Ruins_Torch"
+  ],
+  "Select": {
+    "Furniture_Temple_Emerald_Torch": {
+      "Flamethrower_EffectInteraction": "Hyguns_Flamethrower_Emerald_Effect"
+    }
+  },
+  "Next": "Hyguns_Flamethrower_Common",
+  "Failed": {
+    "Type": "Simple",
+    "RunTime": 0.1
+  }
+}
+```
+
+`Select` does not run a separate branch by itself. It overlays the selected map onto the current `InteractionVars`, then the normal `Next` chain runs. Existing vars stay intact unless the selected map contains the same key.
+
+If only `Select` is provided, its item ids are accepted item ids. If the held item passes `ItemId` / `ItemIds` but has no matching `Select` entry, no vars are changed and `Next` runs with the existing vars.
+
+### Typical Usage
+
+```json
+{
+  "Type": "Hyguns_Holding",
+  "ItemId": "Weapon_Repair_Kit",
+  "Next": {
+    "Type": "Hyguns_UpdateHud"
+  }
+}
+```
+
+---
+
+## Hyguns_CheckDurability
+
+Checks durability of the active item in the main hand by default.
+
+The short type name `CheckDurability` is also registered.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_CheckDurability"` or `"CheckDurability"` |
+| `Utility` | boolean | No | `false` | `true` = active utility hand, `false` = active main hand |
+| `Max` | boolean | No | `false` | `true` = compare against max durability, `false` = compare against current durability |
+| `Amount` | string | No | `">0"` | Comparison expression. Supported operators: `>`, `>=`, `=`, `<`, `<=` followed by a number |
+
+### Full Example
+
+```json
+{
+  "Type": "CheckDurability",
+  "Utility": false,
+  "Max": false,
+  "Amount": ">0",
+  "Next": {
+    "Type": "Hyguns_Heat"
+  },
+  "Failed": {
+    "Type": "Simple",
+    "RunTime": 0.1
+  }
+}
+```
+
+### Max Durability Example
+
+```json
+{
+  "Type": "CheckDurability",
+  "Utility": false,
+  "Max": true,
+  "Amount": ">=100",
+  "Next": {
+    "Type": "Hyguns_Heat"
+  }
+}
+```
+
+### Utility Hand Example
+
+```json
+{
+  "Type": "Hyguns_CheckDurability",
+  "Utility": true,
+  "Max": false,
+  "Amount": ">=1",
+  "Next": {
+    "Type": "Hyguns_Holding",
+    "Utility": true,
+    "ItemId": "Furniture_Crude_Torch"
+  }
 }
 ```
 
