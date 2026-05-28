@@ -12,29 +12,37 @@ The goal is simple:
 ## Table of Contents
 
 - [Root Layout](#root-layout)
-- [HyGuns.Settings](#hygunssettings)
-- [HyGuns.Settings.Ammo](#hygunssettingsammo)
-- [HyGuns.Settings.Ammo.Reload](#hygunssettingsammoreload)
-- [HyGuns.Settings.Ammo.AmmoSave](#hygunssettingsammoammosave)
-- [HyGuns.Settings.Fire](#hygunssettingsfire)
-- [HyGuns.Settings.Projectiles](#hygunssettingsprojectiles)
-- [HyGuns.Settings.DamageModifier](#hygunssettingsdamagemodifier)
-- [HyGuns.Settings.DamageModifiers](#hygunssettingsdamagemodifiers)
-- [HyGuns.Settings.AutoGuidance](#hygunssettingsautoguidance)
-- [HyGuns.Settings.WallPenetration](#hygunssettingswallpenetration)
+- [HyGuns.WeaponSettings](#hygunsweaponsettings)
+- [HyGuns.WeaponSettings.Ammo](#hygunsweaponsettingsammo)
+- [HyGuns.WeaponSettings.Ammo.Reload](#hygunsweaponsettingsammoreload)
+- [HyGuns.WeaponSettings.Ammo.AmmoSave](#hygunsweaponsettingsammoammosave)
+- [HyGuns.WeaponSettings.Fire](#hygunsweaponsettingsfire)
+- [HyGuns.WeaponSettings.Projectiles](#hygunsweaponsettingsprojectiles)
+- [HyGuns.WeaponSettings.DamageModifier](#hygunsweaponsettingsdamagemodifier)
+- [HyGuns.WeaponSettings.DamageModifiers](#hygunsweaponsettingsdamagemodifiers)
+- [HyGuns.WeaponSettings.AutoGuidance](#hygunsweaponsettingsautoguidance)
+- [HyGuns.WeaponSettings.WallPenetration](#hygunsweaponsettingswallpenetration)
 - [HyGuns.AmmoSettings](#hygunsammosettings)
-- [HyGuns.AmmoSettings.SettingsOverrides](#hygunsammosettingssettingsoverrides)
+- [Weapon Settings Modifiers](#weapon-settings-modifiers)
+- [HyGuns.AmmoSettings.SettingsModifiers](#hygunsammosettingssettingsmodifiers)
 - [HyGuns.AmmoSettings.Interactions](#hygunsammosettingsinteractions)
 - [HyGuns.AmmoSettings.Piles](#hygunsammosettingspiles)
 - [HyGuns.AmmoSettings.Piles.Variants[]](#hygunsammosettingspilesvariants)
 - [HyGuns.AmmoSettings.AmmoBox](#hygunsammosettingsammobox)
+- [Attachment Types](#attachment-types)
+- [HyGuns.AttachmentSettings](#hygunsattachmentsettings)
+- [HyGuns.WeaponSettings.SupportedAttachments](#hygunsweaponsettingssupportedattachments)
+- [HyGuns.WeaponSettings.DefaultAttachments](#hygunsweaponsettingsdefaultattachments)
+- [Weapon Attachment Visual States](#weapon-attachment-visual-states)
+- [Dynamic Weapon Tooltips](#dynamic-weapon-tooltips)
 
 ## Root Layout
 
 HyGuns reads its custom blocks from the item JSON root under:
 
-- `HyGuns.Settings` for weapons
+- `HyGuns.WeaponSettings` for weapons
 - `HyGuns.AmmoSettings` for ammo items
+- `HyGuns.AttachmentSettings` for attachment items
 
 Typical weapon root:
 
@@ -45,7 +53,7 @@ Typical weapon root:
     "Name": "Base Rifle"
   },
   "HyGuns": {
-    "Settings": {
+    "WeaponSettings": {
       "WeaponIcon": "Weapons/AK47.png"
     }
   }
@@ -72,7 +80,7 @@ Typical ammo root:
 
 ---
 
-## HyGuns.Settings
+## HyGuns.WeaponSettings
 
 Main weapon settings block.
 
@@ -80,7 +88,7 @@ This block is read from:
 
 ```json
 "HyGuns": {
-  "Settings": { ... }
+  "WeaponSettings": { ... }
 }
 ```
 
@@ -103,7 +111,7 @@ This block is read from:
 ```json
 {
   "HyGuns": {
-    "Settings": {
+    "WeaponSettings": {
       "WeaponIcon": "Weapons/AK47.png",
       "DealLethalDamage": false,
       "Ammo": {
@@ -175,7 +183,7 @@ This block is read from:
 ```json
 {
   "HyGuns": {
-    "Settings": {
+    "WeaponSettings": {
       "WeaponIcon": "Weapons/DoubleBarrel.png",
       "Ammo": {
         "Family": "Shell",
@@ -201,11 +209,11 @@ This block is read from:
 
 ---
 
-## HyGuns.Settings.Ammo
+## HyGuns.WeaponSettings.Ammo
 
 Weapon ammo configuration.
 
-This block lives inside `HyGuns.Settings`.
+This block lives inside `HyGuns.WeaponSettings`.
 
 ### Fields
 
@@ -262,11 +270,11 @@ This block lives inside `HyGuns.Settings`.
 
 ---
 
-## HyGuns.Settings.Ammo.Reload
+## HyGuns.WeaponSettings.Ammo.Reload
 
 Reload timing and per-reload amount.
 
-This block lives inside `HyGuns.Settings.Ammo`.
+This block lives inside `HyGuns.WeaponSettings.Ammo`.
 
 ### Fields
 
@@ -299,11 +307,11 @@ This block lives inside `HyGuns.Settings.Ammo`.
 
 ---
 
-## HyGuns.Settings.Ammo.AmmoSave
+## HyGuns.WeaponSettings.Ammo.AmmoSave
 
 Chance-based ammo preservation settings.
 
-This block lives inside `HyGuns.Settings.Ammo`.
+This block lives inside `HyGuns.WeaponSettings.Ammo`.
 
 ### Fields
 
@@ -336,11 +344,11 @@ This block lives inside `HyGuns.Settings.Ammo`.
 
 ---
 
-## HyGuns.Settings.Fire
+## HyGuns.WeaponSettings.Fire
 
 Weapon fire configuration.
 
-This block lives inside `HyGuns.Settings`.
+This block lives inside `HyGuns.WeaponSettings`.
 
 ### Fields
 
@@ -370,11 +378,11 @@ This block lives inside `HyGuns.Settings`.
 
 ---
 
-## HyGuns.Settings.Projectiles
+## HyGuns.WeaponSettings.Projectiles
 
 Projectile spawn and damage configuration.
 
-This block lives inside `HyGuns.Settings`.
+This block lives inside `HyGuns.WeaponSettings`.
 
 ### Fields
 
@@ -417,11 +425,11 @@ This block lives inside `HyGuns.Settings`.
 
 ---
 
-## HyGuns.Settings.DamageModifier
+## HyGuns.WeaponSettings.DamageModifier
 
 One final damage modifier applied before hit-part-specific modifiers.
 
-This block lives inside `HyGuns.Settings`.
+This block lives inside `HyGuns.WeaponSettings`.
 
 ### Fields
 
@@ -454,11 +462,11 @@ This block lives inside `HyGuns.Settings`.
 
 ---
 
-## HyGuns.Settings.DamageModifiers
+## HyGuns.WeaponSettings.DamageModifiers
 
 Hit-part-specific damage modifiers.
 
-This block lives inside `HyGuns.Settings`.
+This block lives inside `HyGuns.WeaponSettings`.
 
 ### Fields
 
@@ -513,11 +521,11 @@ This block lives inside `HyGuns.Settings`.
 
 ---
 
-## HyGuns.Settings.AutoGuidance
+## HyGuns.WeaponSettings.AutoGuidance
 
 Projectile guidance configuration.
 
-This block lives inside `HyGuns.Settings`.
+This block lives inside `HyGuns.WeaponSettings`.
 
 Legacy note:
 
@@ -565,11 +573,11 @@ Legacy note:
 
 ---
 
-## HyGuns.Settings.WallPenetration
+## HyGuns.WeaponSettings.WallPenetration
 
 Wall penetration configuration.
 
-This block lives inside `HyGuns.Settings`.
+This block lives inside `HyGuns.WeaponSettings`.
 
 ### Fields
 
@@ -627,7 +635,7 @@ This block is read from:
 | `Family` | string or string[] | No | omitted | Ammo family id. If an array is used, the first value is taken |
 | `WeaponClass` | string or string[] | No | omitted | Ammo weapon class. If an array is used, the first value is taken |
 | `Icon` | string or string[] | No | omitted | Ammo HUD icon path relative to `Common/UI/Custom`, for example `"Ammo/Ammo_Pistol.png"`. If an array is used, the first value is taken |
-| `SettingsOverrides` | object | No | omitted | Partial `HyGuns.Settings` override block applied when this ammo is used |
+| `SettingsModifiers` | object | No | omitted | Weapon settings modifier block applied when this ammo is used |
 | `Interactions` | object | No | omitted | Ammo event interaction lists |
 | `Piles` | object | No | omitted | Runtime-generated pile item settings |
 | `AmmoBox` | object | No | omitted | Runtime-generated ammo box settings |
@@ -648,16 +656,16 @@ Also read from the item root:
       "Family": "Bullet",
       "WeaponClass": "Rifle",
       "Icon": "Ammo/Ammo_Rifle.png",
-      "SettingsOverrides": {
+      "SettingsModifiers": {
         "Projectiles": {
           "ProjectileId": "Projectile_Bullet_Incendiary",
           "ConfigId": "Incendiary",
-          "Spread": 0.01,
+          "Spread": "*0.75",
           "Count": 1,
-          "Damage": 10
+          "Damage": "+2"
         },
         "Fire": {
-          "Cooldown": 0.25
+          "Cooldown": "=0.25"
         },
         "DamageModifier": {
           "Type": "MULTIPLY",
@@ -731,7 +739,7 @@ Also read from the item root:
       "Family": "Rocket",
       "WeaponClass": "Launcher",
       "Icon": "Ammo/Ammo_Rifle.png",
-      "SettingsOverrides": {
+      "SettingsModifiers": {
         "Projectiles": {
           "ProjectileId": "Projectile_Rocket_Base",
           "ConfigId": "Rocket",
@@ -745,31 +753,107 @@ Also read from the item root:
 
 ---
 
-## HyGuns.AmmoSettings.SettingsOverrides
+## Weapon Settings Modifiers
 
-Ammo-specific weapon override block.
+`SettingsModifiers` is used by ammo and attachment assets to change the effective weapon settings while that ammo or attachment is active.
 
-This block uses the same structure as `HyGuns.Settings`, but it only overrides values while this ammo type is used.
+Supported locations:
+
+- `HyGuns.AmmoSettings.SettingsModifiers`
+- `HyGuns.AttachmentSettings.SettingsModifiers`
+
+The block follows the same shape as `HyGuns.WeaponSettings`, but numeric weapon stat fields may also be written as operation strings.
+
+```json
+{
+  "SettingsModifiers": {
+    "Projectiles": {
+      "Spread": "*0.75",
+      "Damage": "+20"
+    },
+    "Ammo": {
+      "Capacity": "+10",
+      "Reload": {
+        "Amount": "+10",
+        "Time": "-0.2"
+      }
+    },
+    "Fire": {
+      "Cooldown": "=5.0"
+    },
+    "AutoGuidance": {
+      "Enabled": true
+    }
+  }
+}
+```
+
+Supported numeric operation tokens:
+
+| Token | Meaning | Example |
+|---|---|---|
+| `*` | multiply current value | `"Spread": "*0.75"` |
+| `/` | divide current value | `"Cooldown": "/2"` |
+| `+` | add to current value | `"Capacity": "+10"` |
+| `-` | subtract from current value | `"Reload": { "Time": "-0.2" }` |
+| `=` | set final value | `"Fire": { "Cooldown": "=5.0" }` |
+
+Supported numeric operation fields:
+
+- `Ammo.Capacity`
+- `Ammo.Reload.Amount`
+- `Ammo.Reload.Time`
+- `Fire.Cooldown`
+- `Projectiles.Spread`
+- `Projectiles.Count`
+- `Projectiles.Damage`
+- `AutoGuidance.ConeDegrees`
+- `AutoGuidance.MaxDistance`
+- `AutoGuidance.TurnRate`
+- `WallPenetration.Blocks`
+- `WallPenetration.DamageReductionModifier`
+- `WallPenetration.DamageReductionDistance`
+
+Non-numeric values are merged as normal partial weapon settings. For example, `"AutoGuidance": { "Enabled": true }` enables guidance while the modifier is active.
+
+Modifier order:
+
+1. interaction-level `SettingsOverrides` are merged with the base weapon settings
+2. installed attachment modifiers are collected
+3. selected/loaded ammo modifiers are collected after attachments
+4. numeric operations are applied by operator group: multiply, divide, add, subtract, then set
+
+This means ammo modifiers are applied after attachments. If ammo uses `=5.0` for a field, it is the final set operation for that field and cannot be reduced by an attachment modifier.
+
+Numeric weapon stat results are clamped to `0` or higher. `FireSound.Volume` is separate and is not clamped, so negative final volume values are allowed.
+
+---
+
+## HyGuns.AmmoSettings.SettingsModifiers
+
+Ammo-specific weapon settings modifier block.
+
+This block uses the [Weapon Settings Modifiers](#weapon-settings-modifiers) format and is applied while this ammo type is selected/loaded.
 
 ### Fields
 
 | Field | Type | Required | Default | Accepted Values / Meaning |
 |---|---|---:|---|---|
-| `WeaponIcon` | string | No | omitted | Override weapon HUD icon path relative to `Common/UI/Custom`, for example `"Weapons/AK47.png"` |
-| `DealLethalDamage` | boolean | No | omitted | Override lethal damage flag |
-| `Ammo` | object | No | omitted | Override weapon ammo settings |
-| `Fire` | object | No | omitted | Override fire settings |
-| `Projectiles` | object | No | omitted | Override projectile settings |
-| `DamageModifier` | object | No | omitted | Override final damage modifier |
-| `DamageModifiers` | object | No | omitted | Override hit-part damage modifiers |
-| `AutoGuidance` | object | No | omitted | Override guidance settings |
-| `WallPenetration` | object | No | omitted | Override wall penetration settings |
+| `WeaponIcon` | string | No | omitted | Weapon HUD icon path relative to `Common/UI/Custom`, for example `"Weapons/AK47.png"` |
+| `DealLethalDamage` | boolean | No | omitted | Lethal damage flag |
+| `Ammo` | object | No | omitted | Weapon ammo settings modifiers |
+| `Fire` | object | No | omitted | Fire settings modifiers |
+| `Projectiles` | object | No | omitted | Projectile settings modifiers |
+| `DamageModifier` | object | No | omitted | Final damage modifier |
+| `DamageModifiers` | object | No | omitted | Hit-part damage modifiers |
+| `AutoGuidance` | object | No | omitted | Guidance settings modifiers |
+| `WallPenetration` | object | No | omitted | Wall penetration settings modifiers |
 
 ### Full Example
 
 ```json
 {
-  "SettingsOverrides": {
+  "SettingsModifiers": {
     "WeaponIcon": "Weapons/AK47.png",
     "DealLethalDamage": true,
     "Ammo": {
@@ -781,14 +865,14 @@ This block uses the same structure as `HyGuns.Settings`, but it only overrides v
       }
     },
     "Fire": {
-      "Cooldown": 0.3
+      "Cooldown": "=0.3"
     },
     "Projectiles": {
       "ConfigId": "Incendiary",
       "ProjectileId": "Projectile_Bullet_Incendiary",
-      "Spread": 0.01,
+      "Spread": "*0.75",
       "Count": 1,
-      "Damage": 12
+      "Damage": "+4"
     },
     "DamageModifier": {
       "Type": "MULTIPLY",
@@ -830,11 +914,11 @@ This block uses the same structure as `HyGuns.Settings`, but it only overrides v
 
 ```json
 {
-  "SettingsOverrides": {
+  "SettingsModifiers": {
     "Projectiles": {
       "ProjectileId": "Projectile_Bullet_AP",
       "ConfigId": "ArmorPiercing",
-      "Damage": 11
+      "Damage": "+3"
     },
     "WallPenetration": {
       "Enabled": true,
@@ -1108,3 +1192,219 @@ Behavior:
   }
 }
 ```
+
+---
+
+## Attachment Types
+
+Attachment types are standalone JSON files under `Server/HyGuns/AttachmentTypes`.
+
+The filename does not define the type. The `Type` field does.
+
+```json
+{
+  "Type": "Scope",
+  "Icon": "Attachments/scope.png",
+  "AnyAllowed": false,
+  "ConflictsWith": ["ThermalScope"],
+  "MaxCount": 1
+}
+```
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Attachment type id, for example `"Scope"` |
+| `Icon` | string | No | omitted | Attachment slot icon path relative to `Common/UI/Custom`, for example `"Attachments/scope.png"` |
+| `AnyAllowed` | boolean | No | `true` | Whether this type may be placed into wildcard `*` slots |
+| `ConflictsWith` | string[] | No | `[]` | Attachment type ids that cannot be installed together with this type |
+| `MaxCount` | integer | No | unlimited | Maximum installed attachments of this type on one weapon |
+
+`AnyAllowed: false` is useful for types like scopes where a weapon may have a dedicated `Scope` slot and also wildcard slots, but should still never accept a second scope in a wildcard slot.
+
+`ConflictsWith` is checked both ways. If either installed type says it conflicts with the other, the combination is rejected.
+
+## HyGuns.AttachmentSettings
+
+Marks an item as a weapon attachment.
+
+```json
+{
+  "HyGuns": {
+    "AttachmentSettings": {
+      "Type": "Scope",
+      "ZoomSettings": {
+        "MaxDistance": 20.0,
+        "MinDistance": 1.0,
+        "DefaultZoomMultiplier": 1.0,
+        "MaxZoomMultiplier": 6.0,
+        "ZoomMultiplierStep": 1.0,
+        "OverlayTexturePath": "Scopes/Scope_8x.png"
+      },
+      "FireSound": {
+        "Volume": "*0.05"
+      },
+      "SettingsModifiers": {
+        "Projectiles": {
+          "Spread": "*0.75"
+        },
+        "AutoGuidance": {
+          "Enabled": true
+        }
+      }
+    }
+  }
+}
+```
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Attachment type id loaded from `Server/HyGuns/AttachmentTypes` |
+| `SettingsModifiers` | object | No | omitted | [Weapon Settings Modifiers](#weapon-settings-modifiers) applied while installed |
+| `ZoomSettings` | object | No | omitted | Zoom settings supplied by this attachment |
+| `FireSound` | object | No | omitted | Fire sound modifiers supplied by this attachment |
+
+### ZoomSettings Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `OverlayTexturePath` | string | No | interaction fallback | Scope overlay texture path |
+| `MaxDistance` | number | No | interaction fallback | Max zoom camera distance |
+| `MinDistance` | number | No | interaction fallback | Min zoom camera distance |
+| `DefaultZoomMultiplier` | number | No | interaction fallback | Base zoom multiplier |
+| `MaxZoomMultiplier` | number | No | interaction fallback | Max zoom multiplier |
+| `ZoomMultiplierStep` | number | No | interaction fallback | Zoom step size |
+
+`ZoomSettings` is optional and can be defined on any attachment type, not only scopes. When a weapon zoom interaction runs, the first installed valid attachment with `ZoomSettings` overrides the interaction zoom settings.
+
+### FireSound Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Volume` | string | No | omitted | Numeric operation string applied to the sound event volume |
+
+`FireSound.Volume` is optional and is applied by `Hyguns_PlayWeaponFireSound`. It uses the same numeric operation syntax as settings modifiers, so `"*0.05"` multiplies the current fire sound volume by `0.05`, and `"-2.0"` subtracts `2.0` from it. Negative final volume values are allowed.
+
+Numeric modifier strings must start with an operation: `*`, `/`, `+`, `-`, or `=`.
+
+## HyGuns.WeaponSettings.SupportedAttachments
+
+Declares attachment slots on a weapon. Keys are attachment type ids loaded from `Server/HyGuns/AttachmentTypes`.
+The special key `*` creates wildcard slots. Wildcard slots accept only attachments whose type has `AnyAllowed` enabled.
+Set `Visual` to `true` and assign an `Index` when an attachment type should participate in the weapon item state key. Indexed visual slots are ordered first in the attachment inventory; other named slots follow, and wildcard slots are always last.
+
+```json
+{
+  "HyGuns": {
+    "WeaponSettings": {
+      "SupportedAttachments": {
+        "Scope": { "Count": 1, "Visual": true, "Index": 0 },
+        "Silencer": { "Count": 1, "Visual": true, "Index": 1 },
+        "Magazine": { "Count": 2 },
+        "*": { "Count": 3 }
+      },
+      "DefaultAttachments": {
+        "Scope": "Scope_Barret50"
+      }
+    }
+  }
+}
+```
+
+### Slot Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Count` | integer | No | omitted | Number of slots to create for this supported type |
+| `Visual` | boolean | No | `false` | Whether this type contributes to visual state key generation |
+| `Index` | integer | No | omitted | Ordering value for visual state key generation and front-of-grid slot ordering |
+
+If an attachment type has `MaxCount`, generated dedicated slots for that type are capped by it. For example, if `Magazine` has `"MaxCount": 3`, then `"Magazine": { "Count": 4 }` produces at most three usable magazine slots.
+
+Wildcard slots do not bypass compatibility. They still reject non-attachment items, types with `AnyAllowed: false`, conflicts from `ConflictsWith`, and installs beyond `MaxCount`.
+
+## HyGuns.WeaponSettings.DefaultAttachments
+
+Creates attachment item stacks automatically when a weapon is initialized for the first time. Values are real item asset ids, not attachment type ids.
+
+```json
+{
+  "HyGuns": {
+    "WeaponSettings": {
+      "SupportedAttachments": {
+        "Scope": { "Count": 1 },
+	    "Magazine": { "Count": 1 }
+      },
+      "DefaultAttachments": {
+        "Scope": "Scope_Barret50",
+        "Magazine": ["Magazine_Tier_II"]
+      }
+    }
+  }
+}
+```
+
+The key is the preferred slot type. The created item still has to pass the normal attachment compatibility checks, including type, conflicts, wildcard rules, and `MaxCount`.
+If default attachments produce a visual state key, the weapon model is updated during first initialization.
+
+## Weapon Attachment Visual States
+
+Visual state switching is driven directly by `SupportedAttachments`. Every supported attachment type with `Visual: true` and an `Index` contributes its type id to the state key when a valid attachment of that type is installed. The key is built in `Index` order and joined with `_`.
+
+```json
+{
+  "HyGuns": {
+    "WeaponSettings": {
+      "SupportedAttachments": {
+        "Scope": { "Count": 1, "Visual": true, "Index": 0 },
+        "Silencer": { "Count": 1, "Visual": true, "Index": 1 },
+        "Magazine": { "Count": 2 }
+      }
+    }
+  },
+  "State": {
+    "Scope": {
+      "Model": "Items/Weapons/Barret50/Barret50_Scope.blockymodel"
+    },
+    "Silencer": {
+      "Model": "Items/Weapons/Barret50/Barret50_Silencer.blockymodel"
+    },
+    "Scope_Silencer": {
+      "Model": "Items/Weapons/Barret50/Barret50_Scope_Silencer.blockymodel"
+    }
+  }
+}
+```
+
+In this example:
+
+- only `Scope` installed uses state `Scope`
+- only `Silencer` installed uses state `Silencer`
+- both installed uses state `Scope_Silencer`
+- no visual attachment installed returns to the base item id
+
+The state key must exist in the item JSON `State` block. Embedded attachment containers, runtime id, and ammo metadata are preserved because item state switching keeps item metadata.
+
+Automatic visual state updates are applied when a newly initialized weapon gets default attachments and when the attachment window is closed.
+
+Use `Hyguns_OpenAttachments` to open the held weapon attachment container.
+
+## Dynamic Weapon Tooltips
+
+HyGuns generates runtime tooltip details for weapon item stacks. The generated section is based on the current weapon item state, selected ammo, installed attachments, and effective weapon settings.
+
+Generated data can include:
+
+- selected ammo name
+- effective damage, spread, cooldown, reload time, and clip size
+- positive/negative stat deltas from installed attachments
+- installed attachment names and types
+- attachment modifier details
+- special attachment effects such as zoom support or fire sound volume changes
+
+Tooltip updates are intentionally event-based. They run when a weapon is initialized or crafted, when the selected ammo changes, when attachments change, and once when a player joins the server. The plugin does not continuously rewrite weapon stacks every tick.
+
+Static item `TranslationProperties.Description` may still contain a short flavor description. Runtime weapon stats should come from the generated tooltip section instead of hard-coded language text.
