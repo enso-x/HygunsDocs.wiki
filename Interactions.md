@@ -28,6 +28,10 @@ The goal is simple:
 - [Hyguns_SetAmmo](#hyguns_setammo)
 - [Hyguns_AddAmmo](#hyguns_addammo)
 - [Hyguns_SyncAmmo](#hyguns_syncammo)
+- [Hyguns_OpenAttachments](#hyguns_openattachments)
+- [Hyguns_AttachmentsInstalled](#hyguns_attachmentsinstalled)
+- [Hyguns_PlayWeaponFireSound](#hyguns_playweaponfiresound)
+- [Hyguns_SetItemState](#hyguns_setitemstate)
 - [Hyguns_CheckZoom](#hyguns_checkzoom)
 - [Hyguns_SetZoom](#hyguns_setzoom)
 - [Hyguns_ResetZoom](#hyguns_resetzoom)
@@ -63,14 +67,16 @@ Scope interactions use plain string keys:
 
 ## Hyguns_Shoot
 
-Shoots the current weapon, consumes loaded ammo, applies ammo overrides, spawns projectiles, cancels reload, and may apply ammo-based fire delay.
+Shoots the current weapon, consumes loaded ammo, resolves effective weapon settings, spawns projectiles, cancels reload, and may apply ammo-based fire delay.
+
+Effective settings include base `HyGuns.WeaponSettings`, this interaction's optional `SettingsOverrides`, installed attachment `SettingsModifiers`, and selected/loaded ammo `SettingsModifiers`.
 
 ### Fields
 
 | Field | Type | Required | Default | Accepted Values / Meaning |
 |---|---|---:|---|---|
 | `Type` | string | Yes | none | Must be `"Hyguns_Shoot"` |
-| `SettingsOverrides` | object | No | omitted | Partial gun settings override object |
+| `SettingsOverrides` | object | No | omitted | One-off partial weapon settings merged before attachment and ammo modifiers |
 | `SettingsOverrides.Projectiles.Count` | integer | No | weapon default | Projectile count for this use |
 | `SettingsOverrides.Projectiles.Spread` | number | No | weapon default | Projectile spread |
 | `SettingsOverrides.Projectiles.Damage` | integer | No | weapon default | Per-projectile damage |
@@ -121,12 +127,14 @@ Shoots the current weapon, consumes loaded ammo, applies ammo overrides, spawns 
 
 Starts a reload on the held weapon. The actual completion is handled later by the runtime reload system.
 
+Reload uses the same effective settings resolver as shooting, so attachment and ammo modifiers can change capacity, reload amount, reload time, and ammo item id.
+
 ### Fields
 
 | Field | Type | Required | Default | Accepted Values / Meaning |
 |---|---|---:|---|---|
 | `Type` | string | Yes | none | Must be `"Hyguns_Reload"` |
-| `SettingsOverrides` | object | No | omitted | Partial ammo settings override |
+| `SettingsOverrides` | object | No | omitted | One-off partial weapon/ammo settings merged before attachment and ammo modifiers |
 | `SettingsOverrides.Ammo.ItemId` | string | No | weapon default | Exact ammo item id to use for reload |
 | `SettingsOverrides.Ammo.Capacity` | integer | No | weapon default | Override runtime max ammo |
 | `SettingsOverrides.Ammo.Reload.Amount` | integer | No | weapon default / full mag | How much ammo is loaded by one reload |
@@ -735,6 +743,131 @@ Use this when you explicitly want to force metadata persistence at a specific po
 
 ---
 
+## Hyguns_OpenAttachments
+
+Opens the held weapon attachment container. The interaction creates the item-stack container from
+`HyGuns.WeaponSettings.SupportedAttachments` and opens the custom attachment inventory page.
+
+The page shows the weapon attachment grid and the player's inventory/hotbar grid. Drag-and-drop respects attachment type filters, wildcard rules, conflicts, and max-count limits.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_OpenAttachments"` |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_OpenAttachments"
+}
+```
+
+---
+
+## Hyguns_AttachmentsInstalled
+
+Checks whether the held weapon has valid installed attachments of the requested types. Use this before zoom interactions when a weapon should only zoom with an installed optic.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_AttachmentsInstalled"` |
+| `AttachmentTypes` | string array | No | `[]` | Attachment type ids to check |
+| `AttachmentsTypes` | string array | No | `[]` | Alias for `AttachmentTypes` |
+| `RequireAll` | boolean | No | `false` | `false` = at least one requested type, `true` = all requested types |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_AttachmentsInstalled",
+  "AttachmentTypes": ["Scope"],
+  "RequireAll": false,
+  "Next": {
+    "Type": "Scope_Zoom"
+  },
+  "Failed": {
+    "Type": "Hyguns_ResetZoom"
+  }
+}
+```
+
+If `AttachmentTypes` is omitted or empty, the interaction succeeds when any valid attachment is installed.
+
+---
+
+## Hyguns_PlayWeaponFireSound
+
+Plays weapon fire sound events with volume modified by installed attachments. Use this instead of putting fire sounds in the standard `Effects` block when silencers or other sound-changing attachments should affect the shot.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_PlayWeaponFireSound"` |
+| `WorldSoundEventId` | string | No | omitted | 3D sound event heard by nearby players |
+| `LocalSoundEventId` | string | No | omitted | first-person sound event for the shooter; falls back to world sound when omitted |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_PlayWeaponFireSound",
+  "WorldSoundEventId": "Barret50_Fire",
+  "LocalSoundEventId": "Barret50_Fire"
+}
+```
+
+Attachment example:
+
+```json
+{
+  "HyGuns": {
+    "AttachmentSettings": {
+      "Type": "Silencer",
+      "FireSound": {
+        "Volume": "*0.05"
+      }
+    }
+  }
+}
+```
+
+Do not keep the same fire sound in the standard `Effects.WorldSoundEventId` / `Effects.LocalSoundEventId` on the same shot interaction, otherwise both the standard sound and the HyGuns-modified sound will play.
+
+---
+
+## Hyguns_SetItemState
+
+Switches the held item to a Hytale item state while preserving metadata.
+
+This can be used manually in interaction chains, but automatic attachment visual states should usually be configured through `HyGuns.WeaponSettings.SupportedAttachments` with `Visual` and `Index`.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_SetItemState"` |
+| `State` | string | Yes | none | State id, or `"Default"` to return to the base item |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_SetItemState",
+  "State": "NoScope"
+}
+```
+
+`Default` restores the base item id. Normal states use Hytale `withState`, so the state must exist in the item JSON `State` block.
+
+The interaction fails if the held item is empty or the requested state does not change the item stack.
+
+---
+
 ## Hyguns_CheckZoom
 
 Checks zoom state and zoom step.
@@ -1058,7 +1191,7 @@ The short type name `CheckDurability` is also registered.
 | `Type` | string | Yes | none | Must be `"Hyguns_CheckDurability"` or `"CheckDurability"` |
 | `Utility` | boolean | No | `false` | `true` = active utility hand, `false` = active main hand |
 | `Max` | boolean | No | `false` | `true` = compare against max durability, `false` = compare against current durability |
-| `Amount` | string | No | `">0"` | Comparison expression. Supported operators: `>`, `>=`, `=`, `<`, `<=` followed by a number |
+| `Amount` | string | No | `">0"` | `NumericOperations.Comparison` expression. Supported operators: `>`, `>=`, `=`, `<`, `<=` followed by a number |
 
 ### Full Example
 
