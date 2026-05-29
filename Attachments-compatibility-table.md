@@ -13,6 +13,6 @@
 | Mac10 | No | Yes | Yes | 2 |
 | MP9 | No | No | Yes | 2 |
 | P90 | Yes | Yes | Yes | 2 |
-| Thompson | No | No | Yes | 2 |
+| Thompson | No | No | Yes | 3 |
 | USPS | No | Yes | Yes | 1 |
 |  |  |  |  |  |
