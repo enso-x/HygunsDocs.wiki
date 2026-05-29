@@ -1,6 +1,6 @@
 | Weapon | Scope | Silencer | Magazine extestion | Wildcard slots |
 | --------------- | --------------- | --------------- | --------------- | --------------- |
-| AK47 | No | Yes | Yes | 2 |
+| AK47 | Yes | Yes | Yes | 2 |
 | AWP | Yes | Yes | Yes | 2 |
 | Barret50 | Yes | Yes | Yes | 2 |
 | Colt Revolver | Yes | Yes | Yes | 1 |
