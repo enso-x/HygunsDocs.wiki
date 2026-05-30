@@ -1204,7 +1204,9 @@ The filename does not define the type. The `Type` field does.
 ```json
 {
   "Type": "Scope",
-  "Icon": "Attachments/scope.png",
+  "Icon": "Attachments/scope.png", 
+  "Name": "Scope",
+  "Description": "Allow use scoping",
   "AnyAllowed": false,
   "ConflictsWith": ["ThermalScope"],
   "MaxCount": 1
@@ -1213,13 +1215,15 @@ The filename does not define the type. The `Type` field does.
 
 ### Fields
 
-| Field | Type | Required | Default | Accepted Values / Meaning |
-|---|---|---:|---|---|
-| `Type` | string | Yes | none | Attachment type id, for example `"Scope"` |
-| `Icon` | string | No | omitted | Attachment slot icon path relative to `Common/UI/Custom`, for example `"Attachments/scope.png"` |
-| `AnyAllowed` | boolean | No | `true` | Whether this type may be placed into wildcard `*` slots |
-| `ConflictsWith` | string[] | No | `[]` | Attachment type ids that cannot be installed together with this type |
-| `MaxCount` | integer | No | unlimited | Maximum installed attachments of this type on one weapon |
+| Field           | Type | Required | Default | Accepted Values / Meaning                                                                       |
+|-----------------|---|---:|---|-------------------------------------------------------------------------------------------------|
+| `Type`          | string | Yes | none | Attachment type id, for example `"Scope"`                                                       |
+| `Icon`          | string | No | omitted | Attachment slot icon path relative to `Common/UI/Custom`, for example `"Attachments/scope.png"` |
+| `Name`          | string | No | omitted | Attachment name what displays on attachment slots                                               |
+| `Description`   | string | No | omitted | Attachment description what displays in weapon tooltip                                          |
+| `AnyAllowed`    | boolean | No | `true` | Whether this type may be placed into wildcard `*` slots                                         |
+| `ConflictsWith` | string[] | No | `[]` | Attachment type ids that cannot be installed together with this type                            |
+| `MaxCount`      | integer | No | unlimited | Maximum installed attachments of this type on one weapon                                        |
 
 `AnyAllowed: false` is useful for types like scopes where a weapon may have a dedicated `Scope` slot and also wildcard slots, but should still never accept a second scope in a wildcard slot.
 
