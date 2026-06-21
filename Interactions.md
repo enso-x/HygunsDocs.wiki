@@ -41,6 +41,7 @@ The goal is simple:
 - [Hyguns_HideHud](#hyguns_hidehud)
 - [Hyguns_Holding](#hyguns_holding)
 - [Hyguns_CheckDurability](#hyguns_checkdurability)
+- [WeaponCustomHUD Interactions](#weaponcustomhud-interactions)
 - [Scope_Zoom](#scope_zoom)
 - [Scope_Step_Zoom](#scope_step_zoom)
 - [Scope_Zoom_In](#scope_zoom_in)
@@ -69,29 +70,32 @@ Scope interactions use plain string keys:
 
 Shoots the current weapon, consumes loaded ammo, resolves effective weapon settings, spawns projectiles, cancels reload, and may apply ammo-based fire delay.
 
-Effective settings include base `HyGuns.WeaponSettings`, this interaction's optional `SettingsOverrides`, installed attachment `SettingsModifiers`, and selected/loaded ammo `SettingsModifiers`.
+Effective settings include base `HyGuns.WeaponSettings`, this interaction's optional `WeaponSettingsOverrides`, installed attachment `SettingsModifiers`, and selected/loaded ammo `SettingsModifiers`.
 
 ### Fields
 
 | Field | Type | Required | Default | Accepted Values / Meaning |
 |---|---|---:|---|---|
 | `Type` | string | Yes | none | Must be `"Hyguns_Shoot"` |
-| `SettingsOverrides` | object | No | omitted | One-off partial weapon settings merged before attachment and ammo modifiers |
-| `SettingsOverrides.Projectiles.Count` | integer | No | weapon default | Projectile count for this use |
-| `SettingsOverrides.Projectiles.Spread` | number | No | weapon default | Projectile spread |
-| `SettingsOverrides.Projectiles.Damage` | integer | No | weapon default | Per-projectile damage |
-| `SettingsOverrides.Projectiles.ProjectileId` | string | No | weapon default | Projectile asset id |
-| `SettingsOverrides.Projectiles.ConfigId` | string | No | weapon default | Projectile config id |
-| `SettingsOverrides.Ammo.Capacity` | integer | No | weapon default | Max ammo override |
-| `SettingsOverrides.Fire.Cooldown` | number | No | weapon default | Fire override if you still use it in this chain context |
-| `SettingsOverrides.DealLethalDamage` | boolean | No | `false` | Whether this shot can deal lethal damage |
+| `WeaponSettingsOverrides` | object | No | omitted | One-off partial weapon settings merged before attachment and ammo modifiers |
+| `WeaponSettingsOverrides.Projectiles.Count` | integer | No | weapon default | Projectile count for this use |
+| `WeaponSettingsOverrides.Projectiles.Spread` | number | No | weapon default | Projectile spread |
+| `WeaponSettingsOverrides.Projectiles.Damage` | integer | No | weapon default | Per-projectile damage |
+| `WeaponSettingsOverrides.Projectiles.ProjectileId` | string | No | weapon default | Projectile asset id |
+| `WeaponSettingsOverrides.Projectiles.ProjectileID` | string | No | weapon default | Alias for `ProjectileId` |
+| `WeaponSettingsOverrides.Projectiles.ConfigId` | string | No | weapon default | Projectile config id |
+| `WeaponSettingsOverrides.Ammo.Capacity` | integer | No | weapon default | Max ammo override |
+| `WeaponSettingsOverrides.Fire.Cooldown` | number | No | weapon default | Fire override if you still use it in this chain context |
+| `WeaponSettingsOverrides.DealLethalDamage` | boolean | No | `false` | Whether this shot can deal lethal damage |
+| `WeaponSettingsOverrides.AutoGuidance` | object | No | weapon default | One-off auto-guidance settings |
+| `WeaponSettingsOverrides.WallPenetration` | object | No | weapon default | One-off wall-penetration settings |
 
 ### Full Example
 
 ```json
 {
   "Type": "Hyguns_Shoot",
-  "SettingsOverrides": {
+  "WeaponSettingsOverrides": {
     "Projectiles": {
       "Count": 8,
       "Spread": 0.16,
@@ -134,18 +138,18 @@ Reload uses the same effective settings resolver as shooting, so attachment and 
 | Field | Type | Required | Default | Accepted Values / Meaning |
 |---|---|---:|---|---|
 | `Type` | string | Yes | none | Must be `"Hyguns_Reload"` |
-| `SettingsOverrides` | object | No | omitted | One-off partial weapon/ammo settings merged before attachment and ammo modifiers |
-| `SettingsOverrides.Ammo.ItemId` | string | No | weapon default | Exact ammo item id to use for reload |
-| `SettingsOverrides.Ammo.Capacity` | integer | No | weapon default | Override runtime max ammo |
-| `SettingsOverrides.Ammo.Reload.Amount` | integer | No | weapon default / full mag | How much ammo is loaded by one reload |
-| `SettingsOverrides.Ammo.Reload.Time` | number | No | `1.5` | Reload duration in seconds |
+| `WeaponSettingsOverrides` | object | No | omitted | One-off partial ammo settings merged before attachment and ammo modifiers |
+| `WeaponSettingsOverrides.Ammo.ItemId` | string | No | weapon default | Exact ammo item id to use for reload |
+| `WeaponSettingsOverrides.Ammo.Capacity` | integer | No | weapon default | Override runtime max ammo |
+| `WeaponSettingsOverrides.Ammo.Reload.Amount` | integer | No | weapon default / full mag | How much ammo is loaded by one reload |
+| `WeaponSettingsOverrides.Ammo.Reload.Time` | number | No | `1.5` | Reload duration in seconds |
 
 ### Full Example
 
 ```json
 {
   "Type": "Hyguns_Reload",
-  "SettingsOverrides": {
+  "WeaponSettingsOverrides": {
     "Ammo": {
       "ItemId": "Ammo_Bullet_Base",
       "Capacity": 30,
@@ -318,11 +322,11 @@ This interaction itself does not directly cool the item. It updates active heat 
     "Size": [128, 128],
     "ValueRange": [0.25, 1.0],
     "Heat": {
-      "TexturePath": "Bars/CircularFlame/Mask.png", // This value overrides `Bar`
-	  "Offset": [0, 0]
-	},
+      "TexturePath": "Bars/CircularFlame/Mask.png",
+      "Offset": [0, 0]
+    },
     "HeatOutline": {
-      "TexturePath": "Bars/CircularFlame/Outline.png", // This value overrides `Bar`
+      "TexturePath": "Bars/CircularFlame/Outline.png",
       "Offset": [0, 0]
     },
     "HeatOverlay": {
@@ -746,9 +750,9 @@ Use this when you explicitly want to force metadata persistence at a specific po
 ## Hyguns_OpenAttachments
 
 Opens the held weapon attachment container. The interaction creates the item-stack container from
-`HyGuns.WeaponSettings.SupportedAttachments` and opens the custom attachment inventory page.
+`HyGuns.WeaponSettings.AttachmentsDefinition.Slots` and opens the custom attachment inventory page.
 
-The page shows the weapon attachment grid and the player's inventory/hotbar grid. Drag-and-drop respects attachment type filters, wildcard rules, conflicts, and max-count limits.
+The page shows attachment grids over the configured weapon schema image and the player's inventory/hotbar grid. Drag-and-drop respects attachment type filters, wildcard rules, conflicts, and max-count limits.
 
 ### Fields
 
@@ -776,7 +780,6 @@ Checks whether the held weapon has valid installed attachments of the requested 
 |---|---|---:|---|---|
 | `Type` | string | Yes | none | Must be `"Hyguns_AttachmentsInstalled"` |
 | `AttachmentTypes` | string array | No | `[]` | Attachment type ids to check |
-| `AttachmentsTypes` | string array | No | `[]` | Alias for `AttachmentTypes` |
 | `RequireAll` | boolean | No | `false` | `false` = at least one requested type, `true` = all requested types |
 
 ### Full Example
@@ -795,13 +798,15 @@ Checks whether the held weapon has valid installed attachments of the requested 
 }
 ```
 
-If `AttachmentTypes` is omitted or empty, the interaction succeeds when any valid attachment is installed.
+If `AttachmentTypes` is omitted or empty, the interaction succeeds when any valid, non-broken attachment is installed. The legacy typo `AttachmentsTypes` is also accepted as an alias for old assets, but new assets should use `AttachmentTypes`.
 
 ---
 
 ## Hyguns_PlayWeaponFireSound
 
-Plays weapon fire sound events with volume modified by installed attachments. Use this instead of putting fire sounds in the standard `Effects` block when silencers or other sound-changing attachments should affect the shot.
+Plays weapon fire sound events with volume modified by installed attachments. Use this instead of putting fire sounds in the standard `Effects` block when suppressors or other sound-changing attachments should affect the shot.
+
+If a suppressor or another sound-changing attachment breaks on the same shot, the last-shot volume modifier is still applied once and then cleared.
 
 ### Fields
 
@@ -827,7 +832,7 @@ Attachment example:
 {
   "HyGuns": {
     "AttachmentSettings": {
-      "Type": "Silencer",
+      "Type": "Suppressor",
       "FireSound": {
         "Volume": "*0.05"
       }
@@ -844,7 +849,7 @@ Do not keep the same fire sound in the standard `Effects.WorldSoundEventId` / `E
 
 Switches the held item to a Hytale item state while preserving metadata.
 
-This can be used manually in interaction chains, but automatic attachment visual states should usually be configured through `HyGuns.WeaponSettings.SupportedAttachments` with `Visual` and `Index`.
+This can be used manually in interaction chains, but automatic attachment visual states should usually be configured through `HyGuns.WeaponSettings.AttachmentsDefinition.Slots` with `Visual` and `Index`.
 
 ### Fields
 
@@ -881,6 +886,9 @@ Checks zoom state and zoom step.
 | `MinStep` | integer | No | omitted | Minimum allowed zoom step |
 | `MaxStep` | integer | No | omitted | Maximum allowed zoom step |
 | `ExactStep` | integer | No | omitted | Exact required zoom step |
+| `True` | interaction | No | omitted | Runs when the check matches |
+| `False` | interaction | No | omitted | Runs when the check returns false; this is not treated as an interaction error |
+| `Failed` | interaction | No | omitted | Runs when the check cannot be evaluated because of a real failure |
 
 ### Full Example
 
@@ -888,9 +896,12 @@ Checks zoom state and zoom step.
 {
   "Type": "Hyguns_CheckZoom",
   "Zoomed": true,
-  "MinStep": 1,
-  "MaxStep": 3,
-  "ExactStep": 2
+  "True": {
+    "Type": "Scope_Zoom_Out"
+  },
+  "False": {
+    "Type": "Hyguns_OpenAttachments"
+  }
 }
 ```
 
@@ -900,9 +911,16 @@ Checks zoom state and zoom step.
 {
   "Type": "Hyguns_CheckZoom",
   "Zoomed": true,
-  "ExactStep": 2
+  "True": {
+    "Type": "Scope_Zoom_Out"
+  },
+  "False": {
+    "Type": "Hyguns_OpenAttachments"
+  }
 }
 ```
+
+Use `False` for an expected negative check result, such as "not zoomed". Use `Failed` only for a real failure branch when the check cannot be evaluated.
 
 ---
 
@@ -1237,6 +1255,217 @@ The short type name `CheckDurability` is also registered.
     "Type": "Hyguns_Holding",
     "Utility": true,
     "ItemId": "Furniture_Crude_Torch"
+  }
+}
+```
+
+---
+
+## WeaponCustomHUD Interactions
+
+These interactions are registered by the separate `WeaponCustomHUD` plugin. They are documented here because HyGuns weapons commonly use them in root interaction chains.
+
+They are optional. Prefer the programmatic WeaponCustomHUD API for shared gameplay systems. Use these interactions when an asset author wants to drive simple HUD states, cooldowns, or error flashes directly from JSON.
+
+### WCHud_SetState
+
+Sets a runtime HUD state for the current player.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"WCHud_SetState"` |
+| `State` | string | Yes | none | State key used by `Display`, `Enabled`, or `Icons` maps |
+| `Value` | boolean | Yes | `false` | Runtime value to set |
+
+### Example
+
+```json
+{
+  "Type": "WCHud_SetState",
+  "State": "Scoping",
+  "Value": true,
+  "Next": {
+    "Type": "Scope_Zoom"
+  }
+}
+```
+
+### WCHud_SetCooldown
+
+Starts a manual HUD cooldown for the current player.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"WCHud_SetCooldown"` |
+| `Target` | string | Yes | none | Slot key such as `Ability3`, or a custom cooldown provider key |
+| `Duration` | number | Yes | none | Duration in seconds |
+
+### Example
+
+```json
+{
+  "Type": "WCHud_SetCooldown",
+  "Target": "Ability3",
+  "Duration": 6.0
+}
+```
+
+If `Target` is a custom key, reference the same key in the item HUD block:
+
+```json
+{
+  "WeaponCustomHUD": {
+    "Enabled": true,
+    "Abilities": {
+      "Ability3": {
+        "Display": true,
+        "Cooldown": "VentCooldown"
+      }
+    }
+  }
+}
+```
+
+```json
+{
+  "Type": "WCHud_SetCooldown",
+  "Target": "VentCooldown",
+  "Duration": 6.0
+}
+```
+
+### WCHud_ResetCooldown
+
+Clears a manual HUD cooldown.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"WCHud_ResetCooldown"` |
+| `Target` | string | Yes | none | Slot key or cooldown provider key |
+
+### Example
+
+```json
+{
+  "Type": "WCHud_ResetCooldown",
+  "Target": "Ability3"
+}
+```
+
+### WCHud_HasCooldown
+
+Checks whether a manual HUD cooldown is active.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"WCHud_HasCooldown"` |
+| `Target` | string | Yes | none | Slot key or cooldown provider key |
+| `Value` | boolean | No | `true` | `true` requires an active cooldown; `false` requires no active cooldown |
+
+### Example
+
+```json
+{
+  "Type": "WCHud_HasCooldown",
+  "Target": "Ability3",
+  "Value": false,
+  "Next": {
+    "Type": "Hyguns_SetHeat",
+    "Amount": 0.0,
+    "Next": {
+      "Type": "WCHud_SetCooldown",
+      "Target": "Ability3",
+      "Duration": 6.0
+    }
+  },
+  "Failed": {
+    "Type": "WCHud_Error",
+    "Target": "Ability3"
+  }
+}
+```
+
+### WCHud_Error
+
+Flashes a red error state for a HUD slot.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"WCHud_Error"` |
+| `Target` | string | Yes | none | Slot key. Supported aliases include `MainAbility`, `Reload`, and `Attachments` |
+
+### Example
+
+```json
+{
+  "Type": "WCHud_Error",
+  "Target": "MainAbility"
+}
+```
+
+### Full Weapon Chain Example
+
+This example checks for a scope attachment, updates the HUD state, and flashes the secondary slot when zoom is unavailable.
+
+```json
+{
+  "Type": "Hyguns_AttachmentsInstalled",
+  "AttachmentTypes": ["Scope"],
+  "Next": {
+    "Type": "WCHud_SetState",
+    "State": "ZoomAvailable",
+    "Value": true,
+    "Next": {
+      "Type": "Scope_Zoom"
+    }
+  },
+  "Failed": {
+    "Type": "WCHud_SetState",
+    "State": "ZoomAvailable",
+    "Value": false,
+    "Next": {
+      "Type": "WCHud_Error",
+      "Target": "Secondary"
+    }
+  }
+}
+```
+
+This example blocks shooting while a manual primary cooldown is active.
+
+```json
+{
+  "Type": "WCHud_HasCooldown",
+  "Target": "Primary",
+  "Value": false,
+  "Next": {
+    "Type": "Hyguns_CanShoot",
+    "Next": {
+      "Type": "Hyguns_Shoot",
+      "Next": {
+        "Type": "WCHud_SetCooldown",
+        "Target": "Primary",
+        "Duration": 0.25
+      }
+    },
+    "Failed": {
+      "Type": "WCHud_Error",
+      "Target": "Primary"
+    }
+  },
+  "Failed": {
+    "Type": "WCHud_Error",
+    "Target": "Primary"
   }
 }
 ```
