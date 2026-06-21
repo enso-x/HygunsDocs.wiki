@@ -1,6 +1,6 @@
 # HyGuns JSON Assets Guide
 
-This page documents the main HyGuns JSON blocks used in weapon and ammo item assets.
+This page documents the main HyGuns JSON blocks used in weapon, ammo, attachment, and HyGuns NPC assets.
 
 The goal is simple:
 
@@ -22,6 +22,14 @@ The goal is simple:
 - [HyGuns.WeaponSettings.DamageModifiers](#hygunsweaponsettingsdamagemodifiers)
 - [HyGuns.WeaponSettings.AutoGuidance](#hygunsweaponsettingsautoguidance)
 - [HyGuns.WeaponSettings.WallPenetration](#hygunsweaponsettingswallpenetration)
+- [WeaponCustomHUD](#weaponcustomhud)
+- [Attachment Types](#attachment-types)
+- [HyGuns.AttachmentSettings](#hygunsattachmentsettings)
+- [HyGuns.WeaponSettings.AttachmentsDefinition](#hygunsweaponsettingsattachmentsdefinition)
+- [HyGuns.WeaponSettings.AttachmentsDefinition.WeaponSchema](#hygunsweaponsettingsattachmentsdefinitionweaponschema)
+- [HyGuns.WeaponSettings.AttachmentsDefinition.Slots](#hygunsweaponsettingsattachmentsdefinitionslots)
+- [HyGuns.WeaponSettings.DefaultAttachments](#hygunsweaponsettingsdefaultattachments)
+- [Weapon Attachment Visual States](#weapon-attachment-visual-states)
 - [HyGuns.AmmoSettings](#hygunsammosettings)
 - [Weapon Settings Modifiers](#weapon-settings-modifiers)
 - [HyGuns.AmmoSettings.SettingsModifiers](#hygunsammosettingssettingsmodifiers)
@@ -29,11 +37,8 @@ The goal is simple:
 - [HyGuns.AmmoSettings.Piles](#hygunsammosettingspiles)
 - [HyGuns.AmmoSettings.Piles.Variants[]](#hygunsammosettingspilesvariants)
 - [HyGuns.AmmoSettings.AmmoBox](#hygunsammosettingsammobox)
-- [Attachment Types](#attachment-types)
-- [HyGuns.AttachmentSettings](#hygunsattachmentsettings)
-- [HyGuns.WeaponSettings.SupportedAttachments](#hygunsweaponsettingssupportedattachments)
-- [HyGuns.WeaponSettings.DefaultAttachments](#hygunsweaponsettingsdefaultattachments)
-- [Weapon Attachment Visual States](#weapon-attachment-visual-states)
+- [HyGuns NPC Role Settings](#hyguns-npc-role-settings)
+- [HyGuns NPC World Spawns](#hyguns-npc-world-spawns)
 - [Dynamic Weapon Tooltips](#dynamic-weapon-tooltips)
 
 ## Root Layout
@@ -43,6 +48,7 @@ HyGuns reads its custom blocks from the item JSON root under:
 - `HyGuns.WeaponSettings` for weapons
 - `HyGuns.AmmoSettings` for ammo items
 - `HyGuns.AttachmentSettings` for attachment items
+- `HyGuns.AmmoItemId` inside NPC role assets that use HyGuns weapon attacks
 
 Typical weapon root:
 
@@ -87,8 +93,10 @@ Main weapon settings block.
 This block is read from:
 
 ```json
-"HyGuns": {
-  "WeaponSettings": { ... }
+{
+  "HyGuns": {
+    "WeaponSettings": {}
+  }
 }
 ```
 
@@ -105,6 +113,8 @@ This block is read from:
 | `DamageModifiers` | object | No | defaults to built-in hit modifiers | Per-hit-part damage modifiers |
 | `AutoGuidance` | object | No | omitted | Projectile guidance settings |
 | `WallPenetration` | object | No | omitted | Wall penetration settings |
+| `AttachmentsDefinition` | object | No | omitted | Weapon attachment slot layout and attachment UI schema |
+| `DefaultAttachments` | object | No | omitted | Attachment item ids created into the attachment container during first weapon initialization |
 
 ### Full Example
 
@@ -527,11 +537,6 @@ Projectile guidance configuration.
 
 This block lives inside `HyGuns.WeaponSettings`.
 
-Legacy note:
-
-- `AmmoGuidance` is still accepted as a legacy key
-- `AutoGuidance` is the current key
-
 ### Fields
 
 | Field | Type | Required | Default | Accepted Values / Meaning |
@@ -616,6 +621,415 @@ This block lives inside `HyGuns.WeaponSettings`.
 
 ---
 
+## WeaponCustomHUD
+
+The weapon input overlay is owned by the separate `WeaponCustomHUD` plugin. Its block is top-level, outside `HyGuns`.
+
+HyGuns ships a default WeaponCustomHUD preset named `HyGunsWeapon`. Use it for normal HyGuns weapons and override only the slots you need.
+
+```json
+{
+  "WeaponCustomHUD": {
+    "Enabled": true,
+    "Preset": "HyGunsWeapon",
+    "Scale": 0.75,
+    "Placement": "BottomRight",
+    "Position": [48, 38],
+    "Abilities": {
+      "Primary": {
+        "Display": true,
+        "Enabled": {
+          "Default": true,
+          "Reloading": false
+        },
+        "Cooldown": "FireDelay",
+        "Icons": {
+          "Default": "AbilityUI/Icons/ShootAbility.png"
+        },
+        "Signature": false
+      }
+    }
+  }
+}
+```
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Enabled` | boolean | No | `false` | `true` enables WeaponCustomHUD root interaction patching for this item |
+| `Preset` | string | No | standard preset | Optional preset loaded from `Server/WeaponCustomHUD/Presets` |
+| `Scale` | number | No | `1.0` | Scales HUD sizes and internal offsets. It does not scale `Position` |
+| `Placement` | string | No | `BottomRight` | `TopLeft`, `TopRight`, `BottomLeft`, or `BottomRight` |
+| `Position` | integer array | No | `[50, 40]` | Absolute `[x, y]` offset from the selected placement anchor |
+| `Abilities` | object | No | `{}` | Per-slot `Display`, `Enabled`, `Icons`, `Cooldown`, and `Signature` settings |
+
+Supported ability slots are `Primary`, `Secondary`, `Ability1`, `Ability2`, `Ability3`, and `Use`.
+
+Each ability can contain:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `Display` | boolean or state map | Controls visibility |
+| `Enabled` | boolean or state map | Controls active/inactive color |
+| `Icons` | string or state map | Icon texture path |
+| `Cooldown` | number, string, or state map | Constant progress or cooldown provider key |
+| `Signature` | boolean | Renders this slot as the large signature slot |
+
+HyGuns registers these WCHUD states: `Scoping`, `HasAmmo`, `Reloading`, `ZoomAvailable`, and `AttachmentAvailable`. It also registers cooldown providers `FireDelay` and `Reloading`. `SignatureReady` is provided by WeaponCustomHUD by default as both a state and cooldown provider.
+
+State maps start from `Default` and then apply active states in JSON order:
+
+```json
+{
+  "Enabled": {
+    "Default": true,
+    "Reloading": false,
+    "HasAmmo": true
+  },
+  "Icons": {
+    "Default": "WeaponCustomHUD/Icons/ScopeAbility.png",
+    "Scoping": "WeaponCustomHUD/Icons/ZoomOutAbility.png"
+  }
+}
+```
+
+Preset files are loaded from:
+
+```text
+Server/WeaponCustomHUD/Presets/<PresetId>.json
+```
+
+The preset file root is already the WeaponCustomHUD settings object. Do not wrap preset files in another `WeaponCustomHUD` key.
+
+Example HyGuns weapon HUD:
+
+```json
+{
+  "WeaponCustomHUD": {
+    "Enabled": true,
+    "Preset": "HyGunsWeapon"
+  }
+}
+```
+
+WeaponCustomHUD also provides `WCHud_*` interactions for asset-only state/cooldown/error control. See [WeaponCustomHUD Interactions](hyguns-interactions-wiki.md#weaponcustomhud-interactions).
+
+## Attachment Types
+
+Attachment types are standalone JSON files under `Server/HyGuns/AttachmentTypes`.
+
+The filename does not define the type. The `Type` field does.
+
+```json
+{
+  "Type": "Scope",
+  "Icon": "Attachments/scope.png", 
+  "Name": "Scope",
+  "Description": "Allow use scoping",
+  "AnyAllowed": false,
+  "Accepts": ["Magazine"],
+  "ConflictsWith": ["ThermalScope"],
+  "MaxCount": 1
+}
+```
+
+### Fields
+
+| Field           | Type | Required | Default | Accepted Values / Meaning                                                                       |
+|-----------------|---|---:|---|-------------------------------------------------------------------------------------------------|
+| `Type`          | string | Yes | none | Attachment type id, for example `"Scope"`                                                       |
+| `Icon`          | string | No | omitted | Attachment slot icon path relative to `Common/UI/Custom`, for example `"Attachments/scope.png"` |
+| `Name`          | string | No | omitted | Attachment name what displays on attachment slots                                               |
+| `Description`   | string | No | omitted | Attachment description what displays in weapon tooltip                                          |
+| `AnyAllowed`    | boolean | No | `true` | Whether this type may be placed into wildcard `*` slots                                         |
+| `Accepts`       | string[] | No | `[]` | Extra attachment type ids accepted by dedicated slots of this type                              |
+| `ConflictsWith` | string[] | No | `[]` | Attachment type ids that cannot be installed together with this type                            |
+| `MaxCount`      | integer | No | unlimited | Maximum installed attachments of this type on one weapon                                        |
+
+`AnyAllowed: false` is useful for types like scopes where a weapon may have a dedicated `Scope` slot and also wildcard slots, but should still never accept a second scope in a wildcard slot.
+
+`Accepts` is checked on the slot type. For example, a `Bobbin` type with `"Accepts": ["Magazine"]` means slots declared as `"Bobbin"` accept both `Bobbin` attachments and `Magazine` attachments. This does not affect wildcard `*` slots.
+
+`ConflictsWith` is checked both ways. If either installed type says it conflicts with the other, the combination is rejected.
+
+## HyGuns.AttachmentSettings
+
+Marks an item as a weapon attachment.
+
+```json
+{
+  "HyGuns": {
+    "AttachmentSettings": {
+      "Type": "Scope",
+      "ZoomSettings": {
+        "MaxDistance": 20.0,
+        "MinDistance": 1.0,
+        "DefaultZoomMultiplier": 1.0,
+        "MaxZoomMultiplier": 6.0,
+        "ZoomMultiplierStep": 1.0,
+        "OverlayTexturePath": "Scopes/Scope_8x.png"
+      },
+      "FireSound": {
+        "Volume": "*0.05"
+      },
+      "SettingsModifiers": {
+        "Projectiles": {
+          "Spread": "*0.75"
+        },
+        "AutoGuidance": {
+          "Enabled": true
+        }
+      }
+    }
+  }
+}
+```
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Attachment type id loaded from `Server/HyGuns/AttachmentTypes` |
+| `SettingsModifiers` | object | No | omitted | [Weapon Settings Modifiers](#weapon-settings-modifiers) applied while installed |
+| `ZoomSettings` | object | No | omitted | Zoom settings supplied by this attachment |
+| `FireSound` | object | No | omitted | Fire sound modifiers supplied by this attachment |
+
+Attachment durability is controlled by the normal item root field `MaxDurability`, not by `HyGuns.AttachmentSettings`.
+
+```json
+{
+  "Id": "DamageBooster_Tier_I",
+  "MaxDurability": 300,
+  "HyGuns": {
+    "AttachmentSettings": {
+      "Type": "DamageBooster",
+      "SettingsModifiers": {
+        "Projectiles": {
+          "Damage": "+2"
+        }
+      }
+    }
+  }
+}
+```
+
+If `MaxDurability` is absent or `0`, the attachment is treated as unbreakable. If an installed attachment reaches `0` durability, HyGuns treats it as broken: its `SettingsModifiers`, `ZoomSettings`, and `FireSound` no longer apply, and `Hyguns_AttachmentsInstalled` ignores it. The attachment item tooltip still uses normal durability display; HyGuns does not append a separate `(Broken)` line.
+
+### ZoomSettings Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `OverlayTexturePath` | string | No | interaction fallback | Scope overlay texture path |
+| `MaxDistance` | number | No | interaction fallback | Max zoom camera distance |
+| `MinDistance` | number | No | interaction fallback | Min zoom camera distance |
+| `DefaultZoomMultiplier` | number | No | interaction fallback | Base zoom multiplier |
+| `MaxZoomMultiplier` | number | No | interaction fallback | Max zoom multiplier |
+| `ZoomMultiplierStep` | number | No | interaction fallback | Zoom step size |
+
+`ZoomSettings` is optional and can be defined on any attachment type, not only scopes. When a weapon zoom interaction runs, the first installed valid attachment with `ZoomSettings` overrides the interaction zoom settings.
+
+### FireSound Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Volume` | string | No | omitted | Numeric operation string applied to the sound event volume |
+
+`FireSound.Volume` is optional and is applied by `Hyguns_PlayWeaponFireSound`. It uses the same numeric operation syntax as settings modifiers, so `"*0.05"` multiplies the current fire sound volume by `0.05`, and `"-2.0"` subtracts `2.0` from it. Negative final volume values are allowed.
+
+Numeric modifier strings must start with an operation: `*`, `/`, `+`, `-`, or `=`.
+
+## HyGuns.WeaponSettings.AttachmentsDefinition
+
+Declares the weapon attachment UI and attachment slots. This block lives inside `HyGuns.WeaponSettings`.
+
+```json
+{
+  "HyGuns": {
+    "WeaponSettings": {
+      "AttachmentsDefinition": {
+        "WeaponSchema": {
+          "Image": "AttachmentsUI/WeaponSchema/AK47.png",
+          "Size": [780, 400],
+          "AnimationDuration": 0.5,
+          "AnimationTiming": "EaseOut"
+        },
+        "Slots": {
+          "Scope": {
+            "Count": 1,
+            "Visual": true,
+            "Index": 0,
+            "StartPosition": [415, 140],
+            "SlotPoint": "Left",
+            "Position": [524, 44]
+          },
+          "Suppressor": {
+            "Count": 1,
+            "Visual": true,
+            "Index": 1,
+            "StartPosition": [80, 182],
+            "SlotPoint": "Top",
+            "Position": [0, 245]
+          },
+          "Magazine": {
+            "Count": 2
+          },
+          "*": {
+            "Count": 3,
+            "LayoutPosition": "BottomRight",
+            "Position": [0, 0]
+          }
+        }
+      },
+      "DefaultAttachments": {
+        "Scope": "Scope_Barret50"
+      }
+    }
+  }
+}
+```
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `WeaponSchema` | object | No | omitted | Attachment page weapon image and animation settings |
+| `Slots` | object | No | omitted | Attachment slot definitions keyed by attachment type id or `*` |
+
+---
+
+## HyGuns.WeaponSettings.AttachmentsDefinition.WeaponSchema
+
+Configures the large weapon schema image behind the attachment slots and the slot/line intro animation.
+
+The image path is relative to `Common/UI/Custom/Pages`, so `"AttachmentsUI/WeaponSchema/AK47.png"` resolves to `Common/UI/Custom/Pages/AttachmentsUI/WeaponSchema/AK47.png`.
+
+```json
+{
+  "WeaponSchema": {
+    "Image": "AttachmentsUI/WeaponSchema/AK47.png",
+    "Size": [780, 400],
+    "AnimationDuration": 0.5,
+    "AnimationTiming": "Linear"
+  }
+}
+```
+
+### Fields
+
+| Field | Type | Required | Default            | Accepted Values / Meaning |
+|---|---|---:|--------------------|---|
+| `Image` | string | No | page default image | Schema texture path relative to `Common/UI/Custom/Pages` |
+| `Size` | integer[2] | No | `[780, 420]`       | Rendered schema image size as `[Width, Height]` |
+| `AnimationDuration` | number | No | `0.5`              | Slot and line animation duration in seconds. `0` makes it complete immediately |
+| `AnimationTiming` | string | No | `"Linear"`         | `Linear`, `EaseIn`, `EaseOut`, `EaseInOut`, `EaseInQuad`, `EaseOutQuad`, `EaseInOutQuad`, `EaseInCubic`, `EaseOutCubic`, or `EaseInOutCubic` |
+
+The schema container is always `780x420`. `Size` controls only the background image size inside that container.
+
+---
+
+## HyGuns.WeaponSettings.AttachmentsDefinition.Slots
+
+Declares attachment slots on a weapon. Keys are attachment type ids loaded from `Server/HyGuns/AttachmentTypes`.
+
+The special key `*` creates wildcard slots. Wildcard slots accept only attachments whose type has `AnyAllowed` enabled.
+
+Dedicated slots accept attachments of the same type as the slot key. They also accept extra types listed in that slot type's `Accepts` field.
+
+Set `Visual` to `true` and assign an `Index` when an attachment type should participate in the weapon item state key. Indexed visual slots are ordered first in the attachment inventory; other named slots follow, and wildcard slots are always last.
+
+Each named type is rendered as its own `ItemGrid`. If `Count` is greater than `1`, that type gets one horizontal grid with `Count` slots. Wildcard slots are rendered as their own grid.
+
+### Slot Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Count` | integer | No | omitted | Number of slots to create for this supported type |
+| `Visual` | boolean | No | `false` | Whether this type contributes to visual state key generation |
+| `Index` | integer | No | omitted | Ordering value for visual state key generation and front-of-grid slot ordering |
+| `LayoutPosition` | string | No | `TopLeft` for named slots, `BottomRight` for `*` | Anchor corner used for `Position`. Accepted forms include `TopLeft`, `LeftTop`, `TopRight`, `RightTop`, `BottomLeft`, `LeftBottom`, `BottomRight`, `RightBottom` |
+| `Position` | integer[2] | No | `[0, 0]` | Grid final position as `[x, y]`, relative to the selected `LayoutPosition`. Negative values are allowed |
+| `StartPosition` | integer[2] | No | omitted | Optional intro animation start point for this grid line/slot |
+| `SlotPoint` | string | No | `Top` | Slot side used as the line endpoint and as the animated start anchor. Accepted values: `Top`, `Bottom`, `Left`, `Right` |
+
+If `StartPosition` is omitted, the grid is rendered at its final `Position` immediately and no connector line is drawn for that grid.
+
+When multiple grids resolve to the same final anchor and `Position`, HyGuns automatically lays them out horizontally by shifting each following grid to the right by the previous grid width. This keeps default `[0, 0]` slots from overlapping.
+
+If an attachment type has `MaxCount`, generated dedicated slots for that type are capped by it. For example, if `Magazine` has `"MaxCount": 3`, then `"Magazine": { "Count": 4 }` produces at most three usable magazine slots.
+
+Wildcard slots do not bypass compatibility. They still reject non-attachment items, types with `AnyAllowed: false`, conflicts from `ConflictsWith`, and installs beyond `MaxCount`.
+
+## HyGuns.WeaponSettings.DefaultAttachments
+
+Creates attachment item stacks automatically when a weapon is initialized for the first time. Values are real item asset ids, not attachment type ids.
+
+```json
+{
+  "HyGuns": {
+    "WeaponSettings": {
+      "AttachmentsDefinition": {
+        "Slots": {
+          "Scope": { "Count": 1 },
+          "Magazine": { "Count": 1 }
+        }
+      },
+      "DefaultAttachments": {
+        "Scope": "Scope_Barret50",
+        "Magazine": ["Magazine_Tier_II"]
+      }
+    }
+  }
+}
+```
+
+The key is the preferred slot type. The created item still has to pass the normal attachment compatibility checks, including type, conflicts, wildcard rules, and `MaxCount`.
+If default attachments produce a visual state key, the weapon model is updated during first initialization.
+
+## Weapon Attachment Visual States
+
+Visual state switching is driven directly by `AttachmentsDefinition.Slots`. Every supported attachment type with `Visual: true` and an `Index` contributes its type id to the state key when a valid attachment of that type is installed. The key is built in `Index` order and joined with `_`.
+
+```json
+{
+  "HyGuns": {
+    "WeaponSettings": {
+      "AttachmentsDefinition": {
+        "Slots": {
+          "Scope": { "Count": 1, "Visual": true, "Index": 0 },
+          "Suppressor": { "Count": 1, "Visual": true, "Index": 1 },
+          "Magazine": { "Count": 2 }
+        }
+      }
+    }
+  },
+  "State": {
+    "Scope": {
+      "Model": "Items/Weapons/Barret50/Barret50_Scope.blockymodel"
+    },
+    "Suppressor": {
+      "Model": "Items/Weapons/Barret50/Barret50_Suppressor.blockymodel"
+    },
+    "Scope_Suppressor": {
+      "Model": "Items/Weapons/Barret50/Barret50_Scope_Suppressor.blockymodel"
+    }
+  }
+}
+```
+
+In this example:
+
+- only `Scope` installed uses state `Scope`
+- only `Suppressor` installed uses state `Suppressor`
+- both installed uses state `Scope_Suppressor`
+- no visual attachment installed returns to the base item id
+
+The state key must exist in the item JSON `State` block. Embedded attachment containers, runtime id, and ammo metadata are preserved because item state switching keeps item metadata.
+
+Automatic visual state updates are applied when a newly initialized weapon gets default attachments and when the attachment window is closed.
+
+Use `Hyguns_OpenAttachments` to open the held weapon attachment container.
+
 ## HyGuns.AmmoSettings
 
 Main ammo item settings block.
@@ -623,8 +1037,10 @@ Main ammo item settings block.
 This block is read from:
 
 ```json
-"HyGuns": {
-  "AmmoSettings": { ... }
+{
+  "HyGuns": {
+    "AmmoSettings": {}
+  }
 }
 ```
 
@@ -818,10 +1234,12 @@ Non-numeric values are merged as normal partial weapon settings. For example, `"
 
 Modifier order:
 
-1. interaction-level `SettingsOverrides` are merged with the base weapon settings
-2. installed attachment modifiers are collected
-3. selected/loaded ammo modifiers are collected after attachments
-4. numeric operations are applied by operator group: multiply, divide, add, subtract, then set
+1. interaction-level overrides are merged with the base weapon settings: `WeaponSettingsOverrides` for `Hyguns_Shoot`, `WeaponSettingsOverrides` for `Hyguns_Reload`
+2. installed attachment modifiers are applied in attachment slot order
+3. wildcard slots use their normal slot indexes, so left-to-right wildcard placement can change the final result
+4. selected/loaded ammo modifiers are applied after all attachments, so ammo remains the final authority
+
+Numeric operations are applied in modifier order. For example, if one wildcard slot applies `"Damage": "+10"` and the next wildcard slot applies `"Damage": "*1.5"`, the result differs from placing `*1.5` first and `+10` second.
 
 This means ammo modifiers are applied after attachments. If ammo uses `=5.0` for a field, it is the final set operation for that field and cannot be reduced by an attachment modifier.
 
@@ -1195,206 +1613,77 @@ Behavior:
 
 ---
 
-## Attachment Types
+## HyGuns NPC Role Settings
 
-Attachment types are standalone JSON files under `Server/HyGuns/AttachmentTypes`.
-
-The filename does not define the type. The `Type` field does.
+HyGuns can read a custom block from NPC role assets under `Server/NPC/Roles`. This is used by NPCs whose `Behaviors.Attack` points to a HyGuns weapon attack root interaction.
 
 ```json
 {
-  "Type": "Scope",
-  "Icon": "Attachments/scope.png", 
-  "Name": "Scope",
-  "Description": "Allow use scoping",
-  "AnyAllowed": false,
-  "ConflictsWith": ["ThermalScope"],
-  "MaxCount": 1
-}
-```
-
-### Fields
-
-| Field           | Type | Required | Default | Accepted Values / Meaning                                                                       |
-|-----------------|---|---:|---|-------------------------------------------------------------------------------------------------|
-| `Type`          | string | Yes | none | Attachment type id, for example `"Scope"`                                                       |
-| `Icon`          | string | No | omitted | Attachment slot icon path relative to `Common/UI/Custom`, for example `"Attachments/scope.png"` |
-| `Name`          | string | No | omitted | Attachment name what displays on attachment slots                                               |
-| `Description`   | string | No | omitted | Attachment description what displays in weapon tooltip                                          |
-| `AnyAllowed`    | boolean | No | `true` | Whether this type may be placed into wildcard `*` slots                                         |
-| `ConflictsWith` | string[] | No | `[]` | Attachment type ids that cannot be installed together with this type                            |
-| `MaxCount`      | integer | No | unlimited | Maximum installed attachments of this type on one weapon                                        |
-
-`AnyAllowed: false` is useful for types like scopes where a weapon may have a dedicated `Scope` slot and also wildcard slots, but should still never accept a second scope in a wildcard slot.
-
-`ConflictsWith` is checked both ways. If either installed type says it conflicts with the other, the combination is rejected.
-
-## HyGuns.AttachmentSettings
-
-Marks an item as a weapon attachment.
-
-```json
-{
-  "HyGuns": {
-    "AttachmentSettings": {
-      "Type": "Scope",
-      "ZoomSettings": {
-        "MaxDistance": 20.0,
-        "MinDistance": 1.0,
-        "DefaultZoomMultiplier": 1.0,
-        "MaxZoomMultiplier": 6.0,
-        "ZoomMultiplierStep": 1.0,
-        "OverlayTexturePath": "Scopes/Scope_8x.png"
-      },
-      "FireSound": {
-        "Volume": "*0.05"
-      },
-      "SettingsModifiers": {
-        "Projectiles": {
-          "Spread": "*0.75"
-        },
-        "AutoGuidance": {
-          "Enabled": true
-        }
-      }
-    }
-  }
-}
-```
-
-### Fields
-
-| Field | Type | Required | Default | Accepted Values / Meaning |
-|---|---|---:|---|---|
-| `Type` | string | Yes | none | Attachment type id loaded from `Server/HyGuns/AttachmentTypes` |
-| `SettingsModifiers` | object | No | omitted | [Weapon Settings Modifiers](#weapon-settings-modifiers) applied while installed |
-| `ZoomSettings` | object | No | omitted | Zoom settings supplied by this attachment |
-| `FireSound` | object | No | omitted | Fire sound modifiers supplied by this attachment |
-
-### ZoomSettings Fields
-
-| Field | Type | Required | Default | Accepted Values / Meaning |
-|---|---|---:|---|---|
-| `OverlayTexturePath` | string | No | interaction fallback | Scope overlay texture path |
-| `MaxDistance` | number | No | interaction fallback | Max zoom camera distance |
-| `MinDistance` | number | No | interaction fallback | Min zoom camera distance |
-| `DefaultZoomMultiplier` | number | No | interaction fallback | Base zoom multiplier |
-| `MaxZoomMultiplier` | number | No | interaction fallback | Max zoom multiplier |
-| `ZoomMultiplierStep` | number | No | interaction fallback | Zoom step size |
-
-`ZoomSettings` is optional and can be defined on any attachment type, not only scopes. When a weapon zoom interaction runs, the first installed valid attachment with `ZoomSettings` overrides the interaction zoom settings.
-
-### FireSound Fields
-
-| Field | Type | Required | Default | Accepted Values / Meaning |
-|---|---|---:|---|---|
-| `Volume` | string | No | omitted | Numeric operation string applied to the sound event volume |
-
-`FireSound.Volume` is optional and is applied by `Hyguns_PlayWeaponFireSound`. It uses the same numeric operation syntax as settings modifiers, so `"*0.05"` multiplies the current fire sound volume by `0.05`, and `"-2.0"` subtracts `2.0` from it. Negative final volume values are allowed.
-
-Numeric modifier strings must start with an operation: `*`, `/`, `+`, `-`, or `=`.
-
-## HyGuns.WeaponSettings.SupportedAttachments
-
-Declares attachment slots on a weapon. Keys are attachment type ids loaded from `Server/HyGuns/AttachmentTypes`.
-The special key `*` creates wildcard slots. Wildcard slots accept only attachments whose type has `AnyAllowed` enabled.
-Set `Visual` to `true` and assign an `Index` when an attachment type should participate in the weapon item state key. Indexed visual slots are ordered first in the attachment inventory; other named slots follow, and wildcard slots are always last.
-
-```json
-{
-  "HyGuns": {
-    "WeaponSettings": {
-      "SupportedAttachments": {
-        "Scope": { "Count": 1, "Visual": true, "Index": 0 },
-        "Silencer": { "Count": 1, "Visual": true, "Index": 1 },
-        "Magazine": { "Count": 2 },
-        "*": { "Count": 3 }
-      },
-      "DefaultAttachments": {
-        "Scope": "Scope_Barret50"
-      }
-    }
-  }
-}
-```
-
-### Slot Fields
-
-| Field | Type | Required | Default | Accepted Values / Meaning |
-|---|---|---:|---|---|
-| `Count` | integer | No | omitted | Number of slots to create for this supported type |
-| `Visual` | boolean | No | `false` | Whether this type contributes to visual state key generation |
-| `Index` | integer | No | omitted | Ordering value for visual state key generation and front-of-grid slot ordering |
-
-If an attachment type has `MaxCount`, generated dedicated slots for that type are capped by it. For example, if `Magazine` has `"MaxCount": 3`, then `"Magazine": { "Count": 4 }` produces at most three usable magazine slots.
-
-Wildcard slots do not bypass compatibility. They still reject non-attachment items, types with `AnyAllowed: false`, conflicts from `ConflictsWith`, and installs beyond `MaxCount`.
-
-## HyGuns.WeaponSettings.DefaultAttachments
-
-Creates attachment item stacks automatically when a weapon is initialized for the first time. Values are real item asset ids, not attachment type ids.
-
-```json
-{
-  "HyGuns": {
-    "WeaponSettings": {
-      "SupportedAttachments": {
-        "Scope": { "Count": 1 },
-	    "Magazine": { "Count": 1 }
-      },
-      "DefaultAttachments": {
-        "Scope": "Scope_Barret50",
-        "Magazine": ["Magazine_Tier_II"]
-      }
-    }
-  }
-}
-```
-
-The key is the preferred slot type. The created item still has to pass the normal attachment compatibility checks, including type, conflicts, wildcard rules, and `MaxCount`.
-If default attachments produce a visual state key, the weapon model is updated during first initialization.
-
-## Weapon Attachment Visual States
-
-Visual state switching is driven directly by `SupportedAttachments`. Every supported attachment type with `Visual: true` and an `Index` contributes its type id to the state key when a valid attachment of that type is installed. The key is built in `Index` order and joined with `_`.
-
-```json
-{
-  "HyGuns": {
-    "WeaponSettings": {
-      "SupportedAttachments": {
-        "Scope": { "Count": 1, "Visual": true, "Index": 0 },
-        "Silencer": { "Count": 1, "Visual": true, "Index": 1 },
-        "Magazine": { "Count": 2 }
-      }
-    }
+  "Id": "Skeleton_HyGuns_AK47",
+  "Behaviors": {
+    "Attack": "HyGuns_NPC_Attack_AK47"
   },
-  "State": {
-    "Scope": {
-      "Model": "Items/Weapons/Barret50/Barret50_Scope.blockymodel"
-    },
-    "Silencer": {
-      "Model": "Items/Weapons/Barret50/Barret50_Silencer.blockymodel"
-    },
-    "Scope_Silencer": {
-      "Model": "Items/Weapons/Barret50/Barret50_Scope_Silencer.blockymodel"
-    }
+  "HyGuns": {
+    "AmmoItemId": "Ammo_Bullet_Rifle"
   }
 }
 ```
 
-In this example:
+### Fields
 
-- only `Scope` installed uses state `Scope`
-- only `Silencer` installed uses state `Silencer`
-- both installed uses state `Scope_Silencer`
-- no visual attachment installed returns to the base item id
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `AmmoItemId` | string or string[] | No | resolver fallback | Ammo item asset id used as the NPC's infinite reload source |
 
-The state key must exist in the item JSON `State` block. Embedded attachment containers, runtime id, and ammo metadata are preserved because item state switching keeps item metadata.
+If `AmmoItemId` is omitted, HyGuns tries to pick a compatible ammo item from the ammo registry using the weapon's configured ammo family and weapon class. NPC reloads still use the weapon reload duration; only reserve ammo is treated as infinite.
 
-Automatic visual state updates are applied when a newly initialized weapon gets default attachments and when the attachment window is closed.
+NPC role assets live under:
 
-Use `Hyguns_OpenAttachments` to open the held weapon attachment container.
+```text
+Server/NPC/Roles/<Folder>/<RoleId>.json
+```
+
+HyGuns uses the role file name as the lookup id when reading this block.
+
+---
+
+## HyGuns NPC World Spawns
+
+World spawn assets are normal Hytale `WorldNPCSpawn` assets. HyGuns does not define a custom schema here; the only HyGuns-specific requirement is that `NPCs[].Id` references a role that uses the HyGuns attack behavior and optional `HyGuns.AmmoItemId`.
+
+Files live under:
+
+```text
+Server/NPC/Spawn/World/<Folder>/<SpawnAssetId>.json
+```
+
+Example:
+
+```json
+{
+  "Environments": [
+    "Zone1"
+  ],
+  "DayTimeRange": [
+    0.0,
+    1.0
+  ],
+  "NPCs": [
+    {
+      "Weight": 1,
+      "Id": "Skeleton_HyGuns_AK47",
+      "Flock": {
+        "Min": 1,
+        "Max": 2
+      }
+    }
+  ]
+}
+```
+
+Use Hytale spawn fields such as `Environments`, `DayTimeRange`, `LightRanges`, and `NPCs` exactly as normal. To edit HyGuns NPC drops, edit the role's normal `DropList` value and the matching drop list asset, not the spawn asset.
+
+---
 
 ## Dynamic Weapon Tooltips
 
@@ -1409,6 +1698,10 @@ Generated data can include:
 - attachment modifier details
 - special attachment effects such as zoom support or fire sound volume changes
 
+Attachment item stacks also receive a one-time generated tooltip section. It uses the attachment type description first, then lists the same modifier/effect lines shown under installed attachments on weapon tooltips.
+
 Tooltip updates are intentionally event-based. They run when a weapon is initialized or crafted, when the selected ammo changes, when attachments change, and once when a player joins the server. The plugin does not continuously rewrite weapon stacks every tick.
+
+Numeric values in generated tooltip lines are rounded to at most 3 decimal places and trailing zeroes are removed.
 
 Static item `TranslationProperties.Description` may still contain a short flavor description. Runtime weapon stats should come from the generated tooltip section instead of hard-coded language text.
