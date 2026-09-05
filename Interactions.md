@@ -32,6 +32,9 @@ The goal is simple:
 - [Hyguns_AttachmentsInstalled](#hyguns_attachmentsinstalled)
 - [Hyguns_PlayWeaponFireSound](#hyguns_playweaponfiresound)
 - [Hyguns_SetItemState](#hyguns_setitemstate)
+- [Hyguns_SetCombatState](#hyguns_setcombatstate)
+- [Hyguns_CombatStateWielding](#hyguns_combatstatewielding)
+- [Hyguns_CheckCombatState](#hyguns_checkcombatstate)
 - [Hyguns_CheckZoom](#hyguns_checkzoom)
 - [Hyguns_SetZoom](#hyguns_setzoom)
 - [Hyguns_ResetZoom](#hyguns_resetzoom)
@@ -873,6 +876,148 @@ The interaction fails if the held item is empty or the requested state does not 
 
 ---
 
+## Hyguns_SetCombatState
+
+Enables or disables a named HyGuns combat state on the interaction owner.
+
+State ids are trimmed and matched case-insensitively. Use this interaction for an explicit state change that is not tied to a `Wielding` lifetime.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_SetCombatState"` |
+| `State` | string | Yes | none | Combat state id, for example `"Aiming"` |
+| `Active` | boolean | No | `true` | `true` enables the state; `false` disables it |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_SetCombatState",
+  "State": "Aiming",
+  "Active": true
+}
+```
+
+---
+
+## Hyguns_CombatStateWielding
+
+Runs the normal Hytale `Wielding` interaction while the requested combat state is active. The state is cleared when the wielding interaction completes, is cancelled, or fails.
+
+Use this for hold-to-aim behavior. All normal `Wielding` fields remain available; `State` is the HyGuns-specific field. `Wielding` already remains active for its hold lifetime, so do not add the `Charging`-only fields `DisplayProgress` or `AllowIndefiniteHold`.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_CombatStateWielding"` |
+| `State` | string | Yes | none | Combat state id to keep active for the wielding lifetime |
+| `OnItemChangeBehavior` | string | No | Hytale default | Use `"Ignore"` for weapons whose ammo/runtime commit replaces held item metadata while ADS remains active |
+| Other Hytale `Wielding` fields | mixed | No | Hytale defaults | For example `CancelOnOtherClick`, `FailOnDamage`, `Effects`, and `HorizontalSpeedMultiplier` |
+
+### Glock Aim Example
+
+```json
+{
+  "Type": "Hyguns_CombatStateWielding",
+  "State": "Aiming",
+  "OnItemChangeBehavior": "Ignore",
+  "CancelOnOtherClick": false,
+  "FailOnDamage": false,
+  "Effects": {
+    "ItemAnimationId": "Aim",
+    "ClearAnimationOnFinish": true
+  },
+  "HorizontalSpeedMultiplier": 0.8
+}
+```
+
+`OnItemChangeBehavior: "Ignore"` is required for normal ammo-bearing HyGuns weapons: a successful shot commits changed ammo metadata to the held `ItemStack`, and the default item-change behavior can otherwise cancel the active ADS wielding interaction.
+
+Keep `PlayerAnimationsId` on the equipped item as the stable animation-set owner. The wielding interaction should select only `ItemAnimationId: "Aim"`; aimed shots select `ItemAnimationId: "AimShoot"`. Primary fire and Secondary ADS roots must not block each other when firing during ADS is intended.
+
+---
+
+## Hyguns_CheckCombatState
+
+Checks the active HyGuns combat states of the current player and branches to one of two child interaction chains.
+
+`True` runs when the state check matches. `False` runs for an expected non-match. `Failed` runs only when the interaction cannot evaluate a player context or `States` contains no valid ids.
+
+State ids are trimmed and case-insensitive. With `RequireAll = false`, the check matches when any requested state is active. With `RequireAll = true`, every requested state must be active.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"Hyguns_CheckCombatState"` |
+| `States` | string array | Yes | none | Combat state ids to test, for example `["Aiming", "Crouching"]` |
+| `RequireAll` | boolean | No | `false` | `false` matches any state; `true` requires all states |
+| `True` | interaction | No | omitted | Child chain run when the requested state condition matches |
+| `False` | interaction | No | omitted | Child chain run when the condition does not match |
+| `Failed` | interaction | No | omitted | Child chain run when the check has no valid player context or states |
+
+### Full Example
+
+```json
+{
+  "Type": "Hyguns_CheckCombatState",
+  "States": ["Aiming", "Crouching"],
+  "RequireAll": true,
+  "True": {
+    "Type": "Hyguns_Shoot"
+  },
+  "False": {
+    "Type": "Simple"
+  },
+  "Failed": {
+    "Type": "Simple"
+  }
+}
+```
+
+### Glock18 Shooting Branch Example
+
+The following is the core branch directly after `Hyguns_CanShoot` in `Root_Hyguns_Glock18_Shoot.json`. It keeps the standard `Shoot` animation when not aiming and selects `AimShoot` while the `Aiming` state is active.
+
+```json
+{
+  "Type": "Hyguns_CanShoot",
+  "Next": {
+    "Type": "Hyguns_CheckCombatState",
+    "States": ["Aiming"],
+    "True": {
+      "Type": "Hyguns_Shoot",
+      "Next": {
+        "Type": "Hyguns_PlayWeaponFireSound",
+        "WorldSoundEventId": "Glock18_Fire",
+        "LocalSoundEventId": "Glock18_Fire"
+      },
+      "Effects": {
+        "ItemAnimationId": "AimShoot"
+      }
+    },
+    "False": {
+      "Type": "Hyguns_Shoot",
+      "Next": {
+        "Type": "Hyguns_PlayWeaponFireSound",
+        "WorldSoundEventId": "Glock18_Fire",
+        "LocalSoundEventId": "Glock18_Fire"
+      },
+      "Effects": {
+        "ItemAnimationId": "Shoot"
+      }
+    }
+  }
+}
+```
+
+The item itself declares `PlayerAnimationsId: "HygunsPistols"`; neither branch changes the animation set. Keep the same `FirstPersonParticles`, `Particles`, and `CameraEffect` blocks in both `Hyguns_Shoot` branches when those effects must remain unchanged. For repeated fire during ADS, the Primary shoot root and Secondary aim root must be concurrent, and the shoot root must use `RequireNewClick: false` where held fire is intended.
+
+---
+
 ## Hyguns_CheckZoom
 
 Checks zoom state and zoom step.
@@ -934,11 +1079,10 @@ Enables zoom and optionally forces an exact zoom step.
 |---|---|---:|---|---|
 | `Type` | string | Yes | none | Must be `"Hyguns_SetZoom"` |
 | `OverlayTexturePath` | string | No | omitted | Overlay texture asset path |
-| `MaxDistance` | number | No | zoom default | Max camera distance |
-| `MinDistance` | number | No | zoom default | Min camera distance |
-| `DefaultZoomMultiplier` | number | No | zoom default | Base zoom multiplier |
-| `MaxZoomMultiplier` | number | No | zoom default | Max zoom multiplier |
-| `ZoomMultiplierStep` | number | No | zoom default | Zoom step size |
+| `OverlaySideFillColor` | string | No | `#000000` | Color used only by the left/right fill blocks outside the centered overlay image |
+| `Steps` | number array | No | `[2.0, 4.0, 8.0]` | Ordered zoom magnification steps |
+| `TransitionDurationMs` | integer | No | `160` | FOV transition duration in milliseconds |
+| `TransitionEasing` | string | No | `EaseInOut` | EnsCore easing name or `cubic-bezier(x1,y1,x2,y2)` |
 | `ExactStep` | integer | No | `0` | Exact zoom step to apply immediately |
 
 ### Full Example
@@ -947,11 +1091,10 @@ Enables zoom and optionally forces an exact zoom step.
 {
   "Type": "Hyguns_SetZoom",
   "OverlayTexturePath": "UI/Scope/ScopeOverlay.png",
-  "MaxDistance": 18.0,
-  "MinDistance": 1.0,
-  "DefaultZoomMultiplier": 1.0,
-  "MaxZoomMultiplier": 3.0,
-  "ZoomMultiplierStep": 0.5,
+  "OverlaySideFillColor": "#000000",
+  "Steps": [2.0, 4.0, 8.0],
+  "TransitionDurationMs": 160,
+  "TransitionEasing": "EaseInOut",
   "ExactStep": 2
 }
 ```
@@ -1265,7 +1408,29 @@ The short type name `CheckDurability` is also registered.
 
 These interactions are registered by the separate `WeaponCustomHUD` plugin. They are documented here because HyGuns weapons commonly use them in root interaction chains.
 
-They are optional. Prefer the programmatic WeaponCustomHUD API for shared gameplay systems. Use these interactions when an asset author wants to drive simple HUD states, cooldowns, or error flashes directly from JSON.
+They are optional. Prefer the programmatic WeaponCustomHUD API for shared gameplay systems. Use these interactions when an asset author wants to track an input slot or drive simple HUD states, cooldowns, or error flashes directly from JSON.
+
+### WCHud_UseKey
+
+Marks a WeaponCustomHUD slot as used by the current interaction chain. Put it at the start of an alternate or concurrent root when the HUD should attribute that action to a different input slot.
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Type` | string | Yes | none | Must be `"WCHud_UseKey"` |
+| `Slot` | string | Yes | none | Canonical values: `Primary`, `Secondary`, `Ability1`, `Ability2`, `Ability3`, `Use`, or `Dodge` |
+
+### Example
+
+```json
+{
+  "Type": "WCHud_UseKey",
+  "Slot": "Primary"
+}
+```
+
+Slot parsing is case-insensitive and ignores `_` and `-`. Compatibility aliases are `Main`/`Left` for Primary, `Alt`/`Right` for Secondary, `Q`, `E`, and `R` for Ability1-3, and `Shift` for Dodge. A missing or unknown slot fails the interaction.
 
 ### WCHud_SetState
 
@@ -1482,11 +1647,10 @@ Toggles scope zoom mode.
 |---|---|---:|---|---|
 | `Type` | string | Yes | none | Must be `"Scope_Zoom"` |
 | `OverlayTexturePath` | string | No | omitted | Overlay texture asset path |
-| `MaxDistance` | number | No | zoom default | Max camera distance |
-| `MinDistance` | number | No | zoom default | Min camera distance |
-| `DefaultZoomMultiplier` | number | No | zoom default | Base zoom multiplier |
-| `MaxZoomMultiplier` | number | No | zoom default | Max zoom multiplier |
-| `ZoomMultiplierStep` | number | No | zoom default | Zoom step size |
+| `OverlaySideFillColor` | string | No | `#000000` | Color used only by the left/right fill blocks outside the centered overlay image |
+| `Steps` | number array | No | `[2.0, 4.0, 8.0]` | Ordered zoom magnification steps |
+| `TransitionDurationMs` | integer | No | `160` | FOV transition duration in milliseconds |
+| `TransitionEasing` | string | No | `EaseInOut` | EnsCore easing name or `cubic-bezier(x1,y1,x2,y2)` |
 
 ### Full Example
 
@@ -1494,11 +1658,10 @@ Toggles scope zoom mode.
 {
   "Type": "Scope_Zoom",
   "OverlayTexturePath": "UI/Scope/ScopeOverlay.png",
-  "MaxDistance": 20.0,
-  "MinDistance": 1.0,
-  "DefaultZoomMultiplier": 1.0,
-  "MaxZoomMultiplier": 2.5,
-  "ZoomMultiplierStep": 0.5
+  "OverlaySideFillColor": "#000000",
+  "Steps": [2.0, 4.0, 8.0],
+  "TransitionDurationMs": 160,
+  "TransitionEasing": "EaseInOut"
 }
 ```
 
