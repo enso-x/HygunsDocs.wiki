@@ -1,6 +1,6 @@
 # HyGuns JSON Assets Guide
 
-This page documents the main HyGuns JSON blocks used in weapon, ammo, attachment, and HyGuns NPC assets.
+This page documents the main HyGuns JSON blocks used in weapon, ammo, attachment, combat-state, and HyGuns NPC assets.
 
 The goal is simple:
 
@@ -22,6 +22,7 @@ The goal is simple:
 - [HyGuns.WeaponSettings.DamageModifiers](#hygunsweaponsettingsdamagemodifiers)
 - [HyGuns.WeaponSettings.AutoGuidance](#hygunsweaponsettingsautoguidance)
 - [HyGuns.WeaponSettings.WallPenetration](#hygunsweaponsettingswallpenetration)
+- [HyGuns Combat States](#hyguns-combat-states)
 - [WeaponCustomHUD](#weaponcustomhud)
 - [Attachment Types](#attachment-types)
 - [HyGuns.AttachmentSettings](#hygunsattachmentsettings)
@@ -49,6 +50,7 @@ HyGuns reads its custom blocks from the item JSON root under:
 - `HyGuns.AmmoSettings` for ammo items
 - `HyGuns.AttachmentSettings` for attachment items
 - `HyGuns.AmmoItemId` inside NPC role assets that use HyGuns weapon attacks
+- standalone combat state definitions under `Server/HyGuns/CombatStates`
 
 Typical weapon root:
 
@@ -621,6 +623,44 @@ This block lives inside `HyGuns.WeaponSettings`.
 
 ---
 
+## HyGuns Combat States
+
+Combat states are standalone definitions loaded from:
+
+```text
+Server/HyGuns/CombatStates/<StateId>.json
+```
+
+A state can contribute a final weapon settings modifier while it is active on a player. The bundled aiming state is:
+
+```json
+{
+  "Id": "Aiming",
+  "Name": "Aiming",
+  "Description": "Focused weapon aiming state.",
+  "SettingsModifiers": {
+    "Projectiles": {
+      "Spread": "*0.5"
+    }
+  }
+}
+```
+
+### Fields
+
+| Field | Type | Required | Default | Accepted Values / Meaning |
+|---|---|---:|---|---|
+| `Id` | string | Yes | none | Canonical combat state id; trimmed and matched case-insensitively |
+| `Name` | string | No | omitted | Display/localization metadata for the state |
+| `Description` | string | No | omitted | Description/localization metadata for the state |
+| `SettingsModifiers` | object | No | empty | [Weapon Settings Modifiers](#weapon-settings-modifiers) active while the player has this state |
+
+For compatibility, `State` and `Type` are accepted as aliases for `Id`. `WeaponSettingsModifier`, `WeaponSettingsModifiers`, `Modifier`, and `Modifiers` are accepted as aliases for `SettingsModifiers`; new assets should use the canonical keys above.
+
+Use `Hyguns_SetCombatState` or `Hyguns_CombatStateWielding` to change active states and `Hyguns_CheckCombatState` to branch on them. Combat-state modifiers are resolved only for player interaction contexts and are applied after attachment and loaded-ammo modifiers. Every loaded combat state id is also exposed as a WeaponCustomHUD state.
+
+---
+
 ## WeaponCustomHUD
 
 The weapon input overlay is owned by the separate `WeaponCustomHUD` plugin. Its block is top-level, outside `HyGuns`.
@@ -644,7 +684,7 @@ HyGuns ships a default WeaponCustomHUD preset named `HyGunsWeapon`. Use it for n
         },
         "Cooldown": "FireDelay",
         "Icons": {
-          "Default": "AbilityUI/Icons/ShootAbility.png"
+          "Default": "WeaponCustomHUD/Icons/ShootAbility.png"
         },
         "Signature": false
       }
@@ -664,7 +704,7 @@ HyGuns ships a default WeaponCustomHUD preset named `HyGunsWeapon`. Use it for n
 | `Position` | integer array | No | `[50, 40]` | Absolute `[x, y]` offset from the selected placement anchor |
 | `Abilities` | object | No | `{}` | Per-slot `Display`, `Enabled`, `Icons`, `Cooldown`, and `Signature` settings |
 
-Supported ability slots are `Primary`, `Secondary`, `Ability1`, `Ability2`, `Ability3`, and `Use`.
+Supported ability slots are `Primary`, `Secondary`, `Ability1`, `Ability2`, `Ability3`, `Use`, and `Dodge`.
 
 Each ability can contain:
 
@@ -676,7 +716,7 @@ Each ability can contain:
 | `Cooldown` | number, string, or state map | Constant progress or cooldown provider key |
 | `Signature` | boolean | Renders this slot as the large signature slot |
 
-HyGuns registers these WCHUD states: `Scoping`, `HasAmmo`, `Reloading`, `ZoomAvailable`, and `AttachmentAvailable`. It also registers cooldown providers `FireDelay` and `Reloading`. `SignatureReady` is provided by WeaponCustomHUD by default as both a state and cooldown provider.
+HyGuns registers these WCHUD states: `Scoping`, `HasAmmo`, `Reloading`, `ZoomAvailable`, `AttachmentAvailable`, and `Aiming`. Every custom state loaded from `Server/HyGuns/CombatStates` is also registered under its combat state id. HyGuns registers cooldown providers `FireDelay` and `Reloading`. `SignatureReady` is provided by WeaponCustomHUD by default as both a state and cooldown provider.
 
 State maps start from `Default` and then apply active states in JSON order:
 
@@ -724,7 +764,7 @@ The filename does not define the type. The `Type` field does.
 ```json
 {
   "Type": "Scope",
-  "Icon": "Attachments/scope.png", 
+  "Icon": "Attachments/scope.png",
   "Name": "Scope",
   "Description": "Allow use scoping",
   "AnyAllowed": false,
@@ -763,12 +803,11 @@ Marks an item as a weapon attachment.
     "AttachmentSettings": {
       "Type": "Scope",
       "ZoomSettings": {
-        "MaxDistance": 20.0,
-        "MinDistance": 1.0,
-        "DefaultZoomMultiplier": 1.0,
-        "MaxZoomMultiplier": 6.0,
-        "ZoomMultiplierStep": 1.0,
-        "OverlayTexturePath": "Scopes/Scope_8x.png"
+        "Steps": [2.0, 4.0, 8.0],
+        "TransitionDurationMs": 160,
+        "TransitionEasing": "EaseInOut",
+        "OverlayTexturePath": "Scopes/Scope_8x.png",
+        "OverlaySideFillColor": "#000000"
       },
       "FireSound": {
         "Volume": "*0.05"
@@ -821,11 +860,10 @@ If `MaxDurability` is absent or `0`, the attachment is treated as unbreakable. I
 | Field | Type | Required | Default | Accepted Values / Meaning |
 |---|---|---:|---|---|
 | `OverlayTexturePath` | string | No | interaction fallback | Scope overlay texture path |
-| `MaxDistance` | number | No | interaction fallback | Max zoom camera distance |
-| `MinDistance` | number | No | interaction fallback | Min zoom camera distance |
-| `DefaultZoomMultiplier` | number | No | interaction fallback | Base zoom multiplier |
-| `MaxZoomMultiplier` | number | No | interaction fallback | Max zoom multiplier |
-| `ZoomMultiplierStep` | number | No | interaction fallback | Zoom step size |
+| `OverlaySideFillColor` | string | No | interaction fallback | Color used only by the left/right fill blocks outside the centered overlay image. `SideFillColor` is accepted as an alias |
+| `Steps` | number array | No | interaction fallback | Ordered zoom magnification steps, for example `[2.0, 4.0, 8.0]` |
+| `TransitionDurationMs` | integer | No | interaction fallback | FOV transition duration in milliseconds |
+| `TransitionEasing` | string | No | interaction fallback | EnsCore easing name or `cubic-bezier(x1,y1,x2,y2)` |
 
 `ZoomSettings` is optional and can be defined on any attachment type, not only scopes. When a weapon zoom interaction runs, the first installed valid attachment with `ZoomSettings` overrides the interaction zoom settings.
 
@@ -1171,12 +1209,13 @@ Also read from the item root:
 
 ## Weapon Settings Modifiers
 
-`SettingsModifiers` is used by ammo and attachment assets to change the effective weapon settings while that ammo or attachment is active.
+`SettingsModifiers` is used by ammo, attachment, and combat-state assets to change the effective weapon settings while that source is active.
 
 Supported locations:
 
 - `HyGuns.AmmoSettings.SettingsModifiers`
 - `HyGuns.AttachmentSettings.SettingsModifiers`
+- `Server/HyGuns/CombatStates/<StateId>.json` in `SettingsModifiers`
 
 The block follows the same shape as `HyGuns.WeaponSettings`, but numeric weapon stat fields may also be written as operation strings.
 
@@ -1237,11 +1276,12 @@ Modifier order:
 1. interaction-level overrides are merged with the base weapon settings: `WeaponSettingsOverrides` for `Hyguns_Shoot`, `WeaponSettingsOverrides` for `Hyguns_Reload`
 2. installed attachment modifiers are applied in attachment slot order
 3. wildcard slots use their normal slot indexes, so left-to-right wildcard placement can change the final result
-4. selected/loaded ammo modifiers are applied after all attachments, so ammo remains the final authority
+4. selected/loaded ammo modifiers are applied after all attachments
+5. active player combat-state modifiers are applied last, in state activation order
 
 Numeric operations are applied in modifier order. For example, if one wildcard slot applies `"Damage": "+10"` and the next wildcard slot applies `"Damage": "*1.5"`, the result differs from placing `*1.5` first and `+10` second.
 
-This means ammo modifiers are applied after attachments. If ammo uses `=5.0` for a field, it is the final set operation for that field and cannot be reduced by an attachment modifier.
+Ammo therefore overrides earlier attachment operations for the same field, but a later combat-state modifier can still change the ammo result. For example, the bundled `Aiming` state applies `Projectiles.Spread: "*0.5"` after the loaded ammo modifier.
 
 Numeric weapon stat results are clamped to `0` or higher. `FireSound.Volume` is separate and is not clamped, so negative final volume values are allowed.
 
@@ -1633,7 +1673,7 @@ HyGuns can read a custom block from NPC role assets under `Server/NPC/Roles`. Th
 
 | Field | Type | Required | Default | Accepted Values / Meaning |
 |---|---|---:|---|---|
-| `AmmoItemId` | string or string[] | No | resolver fallback | Ammo item asset id used as the NPC's infinite reload source |
+| `AmmoItemId` | string or string[] | No | resolver fallback | Ammo item asset id used as the NPC's infinite reload source; arrays use the first nonblank string |
 
 If `AmmoItemId` is omitted, HyGuns tries to pick a compatible ammo item from the ammo registry using the weapon's configured ammo family and weapon class. NPC reloads still use the weapon reload duration; only reserve ammo is treated as infinite.
 
