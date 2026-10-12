@@ -335,6 +335,19 @@ Supported `Placement` values:
 
 ## Ability Slots
 
+For Hytale 0.7, `WeaponCustomHUD.OverrideRuneAbilities` controls whether an item's `Ability2` and `Ability3` roots take precedence over equipped runes. It defaults to `false`, can be inherited from a preset, and can be explicitly disabled with an item-level `false`. It works independently of `WeaponCustomHUD.Enabled`, so a hidden HUD can still preserve custom item inputs.
+
+```json
+{
+  "WeaponCustomHUD": {
+    "Enabled": true,
+    "OverrideRuneAbilities": true
+  }
+}
+```
+
+Only types with an item root are overridden. Switching away restores the previous routing. This works for items from any pack and does not require HyGuns settings or a specific category. To cast equipped runes from your custom roots, use `WCHud_UseRuneAbility1` / `WCHud_UseRuneAbility2` below.
+
 Supported ability keys:
 
 - `Primary`
@@ -342,6 +355,7 @@ Supported ability keys:
 - `Ability1`
 - `Ability2`
 - `Ability3`
+- `Ability4`
 - `Use`
 - `Dodge`
 
@@ -356,6 +370,7 @@ For interaction `Target` fields, these aliases are accepted:
 | `Ability1` | `Ability1`, `Q` |
 | `Ability2` | `Ability2`, `E` |
 | `Ability3` | `Ability3`, `R` |
+| `Ability4` | `Ability4`, `H` |
 | `Use` | `Use` |
 | `Dodge` | `Dodge`, `Shift` |
 
@@ -546,6 +561,7 @@ For each supported interaction type:
 - `Ability1`
 - `Ability2`
 - `Ability3`
+- `Ability4`
 - `Use`
 - `Dodge`
 
@@ -572,6 +588,23 @@ If a slot has no root interaction, WeaponCustomHUD can still display the slot, b
 WeaponCustomHUD provides several interactions for asset authors.
 
 These interactions are server-side, per-player, and runtime-only. They do not permanently modify item assets.
+
+### WCHud_UseRuneAbility1 / WCHud_UseRuneAbility2
+
+Use these interactions to explicitly request a rune cast from any custom item chain, including an item with `OverrideRuneAbilities: true`:
+
+```json
+{
+  "Type": "WCHud_UseRuneAbility1",
+  "Failed": "Your_NoRuneFallback"
+}
+```
+
+Use `"Type": "WCHud_UseRuneAbility2"` for the second rune line. Rune 1 corresponds to native `Ability2` (core slot `0`), and rune 2 corresponds to native `Ability3` (core slot `3`), rather than the weapon's `Ability1` / `Ability2` inputs.
+
+The interaction selects the equipped core rune and its `Ability.Cast` root directly. It uses the rune inventory context and snapshots that line's support rune modifiers, preserving native mana cost and cooldown behavior. Native main-hand weapon compatibility, world restrictions, and root interaction rules still apply. No HyGuns registration is required.
+
+`Next` continues once the cast is queued; it does not wait for the rune chain to finish. `Failed` runs for a missing or incompatible rune, a missing cast root, an active rune cooldown, a world restriction, or a recursive invocation of the same rune. The queued cast rechecks equipment and rules at actual start, and its own interactions decide whether the mana cost can be paid.
 
 ### WCHud_SetState
 
