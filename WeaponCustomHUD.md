@@ -387,6 +387,7 @@ Each ability can define:
 | `Icons` | string or state map | Texture path for the icon. |
 | `Cooldown` | number, provider key, or state map | Cooldown progress source. |
 | `Signature` | boolean | Renders the slot as the large signature slot. |
+| `Rune` | boolean | Uses the equipped core rune's ability icon without changing the slot layout. |
 
 ### Display
 
@@ -462,6 +463,19 @@ Use a registered cooldown provider:
 "Cooldown": "Reloading"
 ```
 
+To show the first or second equipped core rune's native cooldown, use `RuneAbility1` or `RuneAbility2`. These providers work on any HUD slot and return the remaining fraction: `1.0` when the native Cast cooldown starts, decreasing to `0.0` when ready. The duration comes from the active native cooldown, including support rune modifiers; no extra timer or interaction is needed.
+
+```json
+"Ability4": {
+  "Display": true,
+  "Enabled": true,
+  "Rune": true,
+  "Cooldown": "RuneAbility1"
+}
+```
+
+Place this slot under `WeaponCustomHUD.Abilities`. Its interaction should call `WCHud_UseRuneAbility1`. Select `RuneAbility2` for a slot that calls `WCHud_UseRuneAbility2`. Reading a provider does not start or reset a cooldown and does not consume a charge. Missing core runes, interaction managers, or active cooldowns return `0.0`. Changing the equipped rune selects its own Cast cooldown.
+
 Use different cooldown providers by state:
 
 ```json
@@ -493,6 +507,27 @@ Mark a slot as the large signature slot:
 ```
 
 Only one signature-style slot is recommended. The layout is designed for `Ability1`.
+
+### Rune
+
+Use `Rune: true` to replace a slot's configured texture with the equipped core rune's ability icon:
+
+```json
+"Ability2": {
+  "Display": true,
+  "Enabled": true,
+  "Rune": true,
+  "Icons": "WeaponCustomHUD/Icons/UnknownIcon.png"
+}
+```
+
+The flag defaults to `false`, inherits from a preset, and supports an explicit item-level `false` to disable inheritance. It controls the image only; `Signature`, layout, visibility, enabled state, cooldowns, and input routing keep their existing behavior.
+
+WeaponCustomHUD first finds `WCHud_UseRuneAbility1/2` in the slot's interaction graph, including nested branches and `Replace` interaction variables. This allows rune icons on other keys, such as `Ability4`, when that root calls `WCHud_UseRuneAbility1`. Without an explicit call, `Ability2` selects rune line 1 and `Ability3` selects line 2.
+
+The ability image is resolved as `Icons/Abilities/<RuneItemId>.png` in the common asset registry and rendered with the client's `AssetImage` element. For example, an equipped `Rune_Enrage` uses `Common/Icons/Abilities/Rune_Enrage.png`, independently of the item's inventory `Icon` setting. It refreshes when the player changes the equipped rune, including runes from other asset packs that provide the same path convention. No copied UI texture or hardcoded rune id is needed. Missing core runes/ability images, unresolved graphs, and graphs containing calls to both rune lines use the configured `Icons` fallback. Weapon compatibility does not hide the equipped rune's image; control availability with `Enabled` if needed.
+
+`OverrideRuneAbilities: true`, `Rune: true`, and an explicit `WCHud_UseRuneAbility1/2` call work together. The item owns its input chain, the explicit call starts the equipped rune with native cost and cooldowns, and `Rune` selects the matching ability image for that HUD slot.
 
 ## State Maps
 
@@ -526,6 +561,8 @@ Built-in:
 |---|---|---|
 | `SignatureReady` | state | True when the held item's signature is ready. |
 | `SignatureReady` | cooldown | Signature charge progress. |
+| `RuneAbility1` | cooldown | Remaining native Cast cooldown fraction for the equipped core rune in line 1. |
+| `RuneAbility2` | cooldown | Remaining native Cast cooldown fraction for the equipped core rune in line 2. |
 
 Common keys registered by HyGuns:
 
